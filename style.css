@@ -627,3 +627,10 @@ body.story-open {
   touch-action: auto !important;
 }
 
+/* Làm nổi rõ mũi tên bên trong nút Mở xem kỷ niệm */
+#openButton,
+#openButton *,
+#openButton svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
