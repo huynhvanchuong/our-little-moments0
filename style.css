@@ -282,10 +282,10 @@ div:has(> #musicButton) {
   .flip-card::after { top: 25.5px; }
 }
 /*//////////////////////////////////////////////////////// edit thêm màu/////////////////////////////////////////////*/
-/* === MENU CHỌN BẢNG MÀU HÀI HÒA TỰ ĐỘNG === */
+/* === MENU CHỌN BẢNG MÀU HÀI HÒA TỐI GIẢN (ĐỒNG BỘ TOÀN BỘ CHI TIẾT) === */
 :root {
   --th-bg: #faf6f2;
-  --th-surface: rgba(255, 255, 255, 0.82);
+  --th-surface: rgba(255, 255, 255, 0.84);
   --th-card-top: #fffdfb;
   --th-card-bot: #f4ebe4;
   --th-text: #4a3b35;
@@ -300,17 +300,81 @@ body {
   transition: background-color 0.45s ease, color 0.45s ease;
 }
 
-/* Tự động đồng bộ màu cho header, khung đồng hồ, thẻ ảnh và nút bấm */
+/* 1. Thanh header & nút bật/tắt nhạc */
 header, .topbar, div:has(> #musicButton) {
   background-color: var(--th-surface) !important;
-  border-bottom: 1px solid var(--th-border);
+  border-bottom: 1px solid var(--th-border) !important;
+  color: var(--th-text) !important;
 }
 
+#musicButton {
+  background-color: var(--th-card-top) !important;
+  color: var(--th-accent) !important;
+  border: 1px solid var(--th-border) !important;
+  transition: all 0.35s ease;
+}
+
+#musicButton:hover {
+  background-color: var(--th-accent) !important;
+  color: #ffffff !important;
+}
+
+/* 2. Tiêu đề chính, chữ in nghiêng điểm nhấn & các dòng mô tả */
+h1, h2, h3,
+.hero-title, .memories-title, .cover-title {
+  color: var(--th-text) !important;
+}
+
+h1 em, h1 i,
+h2 em, h2 i,
+.memories-title em,
+.cover-title em,
+.accent, .highlight {
+  color: var(--th-accent) !important;
+}
+
+.eyebrow, .kicker, .subtitle, .hero-sub, .scroll-hint,
+.love-counter-title,
+.counter-label,
+.love-total-days,
+.memory-caption,
+.memory-meta,
+.ending p,
+.cover-note {
+  color: var(--th-muted) !important;
+}
+
+/* Mũi tên chỉ xuống & trục đường kẻ dọc dòng thời gian */
+.scroll-arrow, .arrow, svg {
+  color: var(--th-accent) !important;
+}
+
+.timeline::before,
+.timeline-line,
+.memory-dot {
+  background-color: var(--th-accent) !important;
+  border-color: var(--th-border) !important;
+}
+
+/* 3. Khung đồng hồ lật & nút Đổi mốc ngày */
 .love-counter-box,
-.memory-card {
+.memory-card,
+.cover-card {
   background: var(--th-surface) !important;
   border-color: var(--th-border) !important;
   transition: background 0.45s ease, border-color 0.45s ease;
+}
+
+.edit-date-btn {
+  background-color: var(--th-card-top) !important;
+  color: var(--th-accent) !important;
+  border: 1px solid var(--th-border) !important;
+  transition: all 0.3s ease;
+}
+
+.edit-date-btn:hover {
+  background-color: var(--th-accent) !important;
+  color: #ffffff !important;
 }
 
 .flip-card {
@@ -328,12 +392,14 @@ header, .topbar, div:has(> #musicButton) {
   background: linear-gradient(180deg, var(--th-card-bot) 0%, var(--th-card-top) 100%) !important;
 }
 
-.love-counter-title,
-.counter-label,
-.love-total-days,
-.memory-caption,
-.ending p {
-  color: var(--th-muted) !important;
+.date-editor-panel {
+  border-top-color: var(--th-border) !important;
+}
+
+.date-editor-panel input {
+  background-color: var(--th-card-top) !important;
+  color: var(--th-text) !important;
+  border-color: var(--th-border) !important;
 }
 
 .date-editor-panel button,
@@ -343,7 +409,7 @@ header, .topbar, div:has(> #musicButton) {
   border-color: var(--th-accent) !important;
 }
 
-/* Nút mở bảng chọn màu nổi gọn ở góc dưới bên phải */
+/* 4. Nút mở bảng chọn màu nổi gọn ở góc dưới bên phải */
 .theme-widget {
   position: fixed;
   right: 16px;
