@@ -634,3 +634,11 @@ body.story-open {
   color: #ffffff !important;
   stroke: #ffffff !important;
 }
+/* Làm nổi bật chữ Huỳnh Văn Chương ♥ Võ Thị Hằng ở tất cả 10 bảng màu */
+header *:not(#musicButton):not(#musicButton *),
+.topbar *:not(#musicButton):not(#musicButton *),
+div:has(> #musicButton) > *:first-child,
+div:has(> #musicButton) > *:first-child * {
+  color: var(--th-text) !important;
+  opacity: 1 !important;
+}
