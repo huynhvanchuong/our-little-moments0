@@ -492,8 +492,14 @@ document.querySelectorAll('video').forEach(video => {
   syncMiniTime();
   setInterval(syncMiniTime, 500);
 
-  // Theo dõi khi cuộn trang: hễ đáy đồng hồ lớn trôi qua mép dưới header thì bật thanh mini
+   // Theo dõi khi cuộn trang: chỉ hiện khi đã mở vào trong và cuộn qua đồng hồ lớn
   function checkScrollDock() {
+    // Nếu đang ở ngoài trang bìa thì ẩn tuyệt đối thanh đồng hồ mini
+    if (!document.body.classList.contains('story-open')) {
+      miniBar.classList.remove('visible');
+      return;
+    }
+
     const headerEl = document.querySelector('header, .topbar, div:has(> #musicButton)');
     const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 52;
     const boxRect = bigBox.getBoundingClientRect();
@@ -507,6 +513,7 @@ document.querySelectorAll('video').forEach(video => {
       bigBox.classList.remove('docked');
     }
   }
+
 
   window.addEventListener('scroll', checkScrollDock, { passive: true });
   checkScrollDock();
