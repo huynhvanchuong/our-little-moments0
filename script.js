@@ -445,3 +445,64 @@ document.querySelectorAll('video').forEach(video => {
   updateClock(true);
   setInterval(() => updateClock(false), 1000);
 })();
+/*//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////*/
+// === TỰ ĐỘNG ĐƯA ĐỒNG HỒ LÊN THANH NGANG KHI CUỘN QUA ===
+(function initStickyMiniClock() {
+  const bigBox = document.querySelector('.love-counter-box');
+  if (!bigBox) return;
+
+  // Tạo thanh đồng hồ thu gọn nằm ngay dưới header
+  const miniBar = document.createElement('div');
+  miniBar.className = 'mini-sticky-clock';
+  miniBar.innerHTML = `
+    <span class="mini-label">♥ Bên nhau:</span>
+    <span class="mini-time" id="miniClockText">00 năm · 00 tháng · 00 ngày · 00:00:00</span>
+  `;
+  document.body.appendChild(miniBar);
+
+  // Tự động đo chiều cao thực tế của thanh header trên cùng để bám sát khít
+  function syncHeaderOffset() {
+    const headerEl = document.querySelector('header, .topbar, div:has(> #musicButton)');
+    if (headerEl) {
+      miniBar.style.top = headerEl.offsetHeight + 'px';
+    }
+  }
+  syncHeaderOffset();
+  window.addEventListener('resize', syncHeaderOffset);
+
+  // Đồng bộ số thời gian thực từ đồng hồ lớn sang thanh mini mỗi giây
+  function syncMiniTime() {
+    const y = document.getElementById('cntYears')?.dataset.val || '00';
+    const m = document.getElementById('cntMonths')?.dataset.val || '00';
+    const d = document.getElementById('cntDays')?.dataset.val || '00';
+    const h = document.getElementById('cntHours')?.dataset.val || '00';
+    const min = document.getElementById('cntMinutes')?.dataset.val || '00';
+    const s = document.getElementById('cntSeconds')?.dataset.val || '00';
+
+    const miniText = document.getElementById('miniClockText');
+    if (miniText) {
+      miniText.textContent = `${y} năm · ${m} tháng · ${d} ngày · ${h}:${min}:${s}`;
+    }
+  }
+  syncMiniTime();
+  setInterval(syncMiniTime, 500);
+
+  // Theo dõi khi cuộn trang: hễ đáy đồng hồ lớn trôi qua mép dưới header thì bật thanh mini
+  function checkScrollDock() {
+    const headerEl = document.querySelector('header, .topbar, div:has(> #musicButton)');
+    const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 52;
+    const boxRect = bigBox.getBoundingClientRect();
+
+    // Khi đồng hồ lớn đã cuộn qua khỏi thanh ngang trên cùng
+    if (boxRect.bottom <= headerBottom + 10) {
+      miniBar.classList.add('visible');
+      bigBox.classList.add('docked');
+    } else {
+      miniBar.classList.remove('visible');
+      bigBox.classList.remove('docked');
+    }
+  }
+
+  window.addEventListener('scroll', checkScrollDock, { passive: true });
+  checkScrollDock();
+})();
