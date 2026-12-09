@@ -460,11 +460,16 @@ document.querySelectorAll('video').forEach(video => {
   `;
   document.body.appendChild(miniBar);
 
-  // Tự động đo chiều cao thực tế của thanh header trên cùng để bám sát khít
+   // Tự động căn đúng chiều cao thanh header (PC nằm giữa header, Mobile nằm ngay dưới)
   function syncHeaderOffset() {
     const headerEl = document.querySelector('header, .topbar, div:has(> #musicButton)');
-    if (headerEl) {
+    if (!headerEl) return;
+    if (window.innerWidth > 768) {
+      miniBar.style.top = '0px';
+      miniBar.style.height = headerEl.offsetHeight + 'px';
+    } else {
       miniBar.style.top = headerEl.offsetHeight + 'px';
+      miniBar.style.height = 'auto';
     }
   }
   syncHeaderOffset();
