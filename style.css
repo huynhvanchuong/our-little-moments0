@@ -601,3 +601,29 @@ header ~ main > header span:last-child {
   opacity: 0.25;
   transform: translateY(-8px) scale(0.98);
 }
+
+/*///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////*/
+/* === KHÓA CỨNG KHÔNG CHO CUỘN KHI ĐANG Ở TRANG BÌA (PC & ĐIỆN THOẠI) === */
+html:has(body:not(.story-open)),
+body:not(.story-open) {
+  overflow: hidden !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+}
+
+body:not(.story-open) #cover {
+  position: fixed !important;
+  inset: 0 !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+}
+
+/* Khi đã bấm "Mở xem kỷ niệm" (có class story-open) thì mở khóa cuộn bình thường */
+body.story-open {
+  overflow-y: auto !important;
+  height: auto !important;
+  touch-action: auto !important;
+}
+
