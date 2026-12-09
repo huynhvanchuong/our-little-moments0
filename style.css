@@ -281,3 +281,157 @@ div:has(> #musicButton) {
   .flip-card .flap-bottom { line-height: 0; }
   .flip-card::after { top: 25.5px; }
 }
+/*//////////////////////////////////////////////////////// edit thêm màu/////////////////////////////////////////////*/
+/* === MENU CHỌN BẢNG MÀU HÀI HÒA TỰ ĐỘNG === */
+:root {
+  --th-bg: #faf6f2;
+  --th-surface: rgba(255, 255, 255, 0.82);
+  --th-card-top: #fffdfb;
+  --th-card-bot: #f4ebe4;
+  --th-text: #4a3b35;
+  --th-muted: #7a6860;
+  --th-accent: #b56556;
+  --th-border: rgba(180, 140, 120, 0.25);
+}
+
+body {
+  background-color: var(--th-bg) !important;
+  color: var(--th-text) !important;
+  transition: background-color 0.45s ease, color 0.45s ease;
+}
+
+/* Tự động đồng bộ màu cho header, khung đồng hồ, thẻ ảnh và nút bấm */
+header, .topbar, div:has(> #musicButton) {
+  background-color: var(--th-surface) !important;
+  border-bottom: 1px solid var(--th-border);
+}
+
+.love-counter-box,
+.memory-card {
+  background: var(--th-surface) !important;
+  border-color: var(--th-border) !important;
+  transition: background 0.45s ease, border-color 0.45s ease;
+}
+
+.flip-card {
+  color: var(--th-accent) !important;
+  background: var(--th-card-bot) !important;
+}
+
+.flip-card .top,
+.flip-card .flap-top {
+  background: linear-gradient(180deg, var(--th-card-top) 0%, var(--th-card-bot) 100%) !important;
+}
+
+.flip-card .bottom,
+.flip-card .flap-bottom {
+  background: linear-gradient(180deg, var(--th-card-bot) 0%, var(--th-card-top) 100%) !important;
+}
+
+.love-counter-title,
+.counter-label,
+.love-total-days,
+.memory-caption,
+.ending p {
+  color: var(--th-muted) !important;
+}
+
+.date-editor-panel button,
+#openButton {
+  background-color: var(--th-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--th-accent) !important;
+}
+
+/* Nút mở bảng chọn màu nổi gọn ở góc dưới bên phải */
+.theme-widget {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  z-index: 1200;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+.theme-toggle-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--th-border);
+  background: var(--th-surface);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  transition: transform 0.25s ease;
+}
+
+.theme-toggle-btn:hover {
+  transform: scale(1.08);
+}
+
+.theme-panel {
+  position: absolute;
+  right: 0;
+  bottom: 52px;
+  width: 230px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--th-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--th-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.theme-panel.open {
+  display: flex;
+}
+
+.theme-panel-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--th-text);
+  text-align: center;
+  letter-spacing: 0.03em;
+}
+
+.theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  justify-items: center;
+}
+
+.theme-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.theme-swatch:hover {
+  transform: scale(1.12);
+}
+
+.theme-swatch.active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--th-accent);
+}
+
+.theme-name-label {
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--th-muted);
+  font-weight: 500;
+}
