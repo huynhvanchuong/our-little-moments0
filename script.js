@@ -110,7 +110,7 @@ openButton.addEventListener('click', async () => {
   savedCoupleNames = { name1: clean1, name2: clean2 };
   activeAdminPin = cleanPin;
   sessionStorage.setItem('admin_unlocked', 'true');
-  sessionStorage.setItem('admin_pin_val', cleanPin);
+  sessionStorage.setItem('activeAdminPin_val', cleanPin);
 
   applyCoupleNames(clean1, clean2);
   enterStoryScreen();
@@ -263,7 +263,7 @@ const cardObserver = new IntersectionObserver((entries) => {
 
 function checkAdminPin(inputPin) {
   if (sessionStorage.getItem('admin_unlocked') === 'true') return true;
-  if (inputPin === ADMIN_PIN) return true;
+  if (inputPin === activeAdminPin) return true;
   return false;
 }
 
@@ -285,16 +285,16 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
     delBtn.title = 'Xóa bài này';
     delBtn.textContent = '✕';
            delBtn.addEventListener('click', async () => {
-      let pin = sessionStorage.getItem('admin_pin_val');
+      let pin = sessionStorage.getItem('activeAdminPin_val');
       if (!pin) {
         pin = prompt('Nhập mật khẩu để xóa vĩnh viễn bài kỷ niệm này:');
         if (pin === null) return;
-        if (pin !== ADMIN_PIN) {
+        if (pin !== activeAdminPin) {
           alert('Sai mật khẩu!');
           return;
         }
         sessionStorage.setItem('admin_unlocked', 'true');
-        sessionStorage.setItem('admin_pin_val', pin);
+        sessionStorage.setItem('activeAdminPin_val', pin);
       } else if (!confirm('Bạn chắc chắn muốn xóa vĩnh viễn bài kỷ niệm này (cả trên web lẫn Cloudinary)?')) {
         return;
       }
