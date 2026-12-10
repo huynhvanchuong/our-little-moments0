@@ -8,8 +8,8 @@ const firebaseConfig = {
   appId: "1:123456789:web:abcdef"
 };
 
-const CLOUDINARY_CLOUD_NAME = "ten-cloud-cua-ban";
-const CLOUDINARY_UPLOAD_PRESET = "ten-preset-cua-ban";
+const CLOUDINARY_CLOUD_NAME = "r4j878km";
+const CLOUDINARY_UPLOAD_PRESET = "kyniem";
 const ADMIN_PIN = "0209";
 
 firebase.initializeApp(firebaseConfig);
