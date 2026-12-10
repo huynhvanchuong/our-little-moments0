@@ -12,6 +12,7 @@ const firebaseConfig = {
 const CLOUDINARY_CLOUD_NAME = "r4j878km";
 const CLOUDINARY_UPLOAD_PRESET = "kyniem";
 const ADMIN_PIN = "0209";
+const DELETE_WORKER_URL = "https://workers.dev";
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
@@ -231,20 +232,38 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
     delBtn.className = 'delete-post-btn';
     delBtn.title = 'Xóa bài này';
     delBtn.textContent = '✕';
-    delBtn.addEventListener('click', async () => {
-      let authorized = sessionStorage.getItem('admin_unlocked') === 'true';
-      if (!authorized) {
-        const pin = prompt('Nhập mật khẩu để xóa bài kỷ niệm này:');
+           delBtn.addEventListener('click', async () => {
+      let pin = sessionStorage.getItem('admin_pin_val');
+      if (!pin) {
+        pin = prompt('Nhập mật khẩu để xóa vĩnh viễn bài kỷ niệm này:');
         if (pin === null) return;
         if (pin !== ADMIN_PIN) {
           alert('Sai mật khẩu!');
           return;
         }
         sessionStorage.setItem('admin_unlocked', 'true');
-      } else {
-        if (!confirm('Bạn chắc chắn muốn xóa bài kỷ niệm này?')) return;
+        sessionStorage.setItem('admin_pin_val', pin);
+      } else if (!confirm('Bạn chắc chắn muốn xóa vĩnh viễn bài kỷ niệm này (cả trên web lẫn Cloudinary)?')) {
+        return;
       }
-      await db.collection('memories').doc(doc.id).delete();
+
+      delBtn.disabled = true;
+      delBtn.textContent = '⏳';
+      try {
+        if (Array.isArray(item.media) && item.media.some(m => m.publicId)) {
+          const res = await fetch(DELETE_WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pin: pin, items: item.media })
+          });
+          if (!res.ok) throw new Error('Không thể xóa file trên Cloudinary');
+        }
+        await db.collection('memories').doc(doc.id).delete();
+      } catch (err) {
+        alert('Lỗi khi xóa: ' + err.message);
+        delBtn.disabled = false;
+        delBtn.textContent = '✕';
+      }
     });
     card.appendChild(delBtn);
 
