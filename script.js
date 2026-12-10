@@ -287,7 +287,7 @@ window.addEventListener('scroll', () => {
   miniClock.classList.toggle('visible', rect.bottom < 70);
 });
 
-// === 4. ĐỒNG BỘ DỮ LIỆU FIREBASE THEO TỪNG LINK RIÊNG ===
+// === 4. LIGHTBOX LƯỚT NGANG & ĐỒNG BỘ DỮ LIỆU TỪNG LINK ===
 const cardObserver = new IntersectionObserver((entries) => {
   entries.forEach((entry) => { if (entry.isIntersecting) entry.target.classList.add('in-view'); });
 }, { threshold: 0.12 });
@@ -300,10 +300,83 @@ function checkAdminPin(inputPin) {
   return sessionStorage.getItem(pinSessionKey) === 'true' || inputPin === activeAdminPin;
 }
 
+function formatMilestoneDate(dateStr) {
+  if (!dateStr) return '';
+  const parts = dateStr.split('-');
+  if (parts.length === 3) return parts[2] + ' . ' + parts[1] + ' . ' + parts[0];
+  return dateStr;
+}
+
+// Tạo Lightbox xem lướt ngang
+const lbBackdrop = document.createElement('div');
+lbBackdrop.className = 'lb-backdrop';
+lbBackdrop.innerHTML =
+  '<div class="lb-header"><span id="lbCounter">1 / 1</span><button type="button" class="lb-close" id="lbCloseBtn">✕</button></div>' +
+  '<button type="button" class="lb-nav-btn lb-prev" id="lbPrevBtn">‹</button>' +
+  '<div class="lb-track" id="lbTrack"></div>' +
+  '<button type="button" class="lb-nav-btn lb-next" id="lbNextBtn">›</button>' +
+  '<div style="height:18px;"></div>';
+document.body.appendChild(lbBackdrop);
+
+const lbTrack = document.getElementById('lbTrack');
+const lbCounter = document.getElementById('lbCounter');
+
+function openMediaLightbox(mediaList, mainTitle, startIndex) {
+  lbTrack.innerHTML = '';
+  mediaList.forEach((m) => {
+    const slide = document.createElement('div');
+    slide.className = 'lb-slide';
+    if (m.type === 'video') {
+      const v = document.createElement('video');
+      v.src = m.url; v.controls = true; v.playsInline = true;
+      slide.appendChild(v);
+    } else {
+      const img = document.createElement('img');
+      img.src = m.url;
+      slide.appendChild(img);
+    }
+    if (mainTitle || m.note) {
+      const cap = document.createElement('div');
+      cap.className = 'lb-caption-box';
+      if (mainTitle) {
+        const t = document.createElement('div');
+        t.className = 'lb-main-title'; t.textContent = mainTitle;
+        cap.appendChild(t);
+      }
+      if (m.note) {
+        const n = document.createElement('div');
+        n.className = 'lb-item-note'; n.textContent = m.note;
+        cap.appendChild(n);
+      }
+      slide.appendChild(cap);
+    }
+    lbTrack.appendChild(slide);
+  });
+
+  lbBackdrop.classList.add('open');
+  lbCounter.textContent = (startIndex + 1) + ' / ' + mediaList.length;
+  setTimeout(() => {
+    lbTrack.scrollTo({ left: startIndex * lbTrack.clientWidth, behavior: 'instant' });
+  }, 10);
+}
+
+lbTrack.addEventListener('scroll', () => {
+  const idx = Math.round(lbTrack.scrollLeft / Math.max(1, lbTrack.clientWidth));
+  const total = lbTrack.children.length;
+  if (total > 0) lbCounter.textContent = (idx + 1) + ' / ' + total;
+});
+
+document.getElementById('lbCloseBtn').addEventListener('click', () => {
+  lbBackdrop.classList.remove('open');
+  lbTrack.querySelectorAll('video').forEach((v) => v.pause());
+});
+document.getElementById('lbPrevBtn').addEventListener('click', () => lbTrack.scrollBy({ left: -lbTrack.clientWidth, behavior: 'smooth' }));
+document.getElementById('lbNextBtn').addEventListener('click', () => lbTrack.scrollBy({ left: lbTrack.clientWidth, behavior: 'smooth' }));
+
 if (roomRef) {
   roomRef.onSnapshot((doc) => {
     if (!doc.exists) {
-      alert('Đường link kỷ niệm này không tồn tại! Đang quay về trang gốc để tạo link mới.');
+      alert('Đường link kỷ niệm này không tồn tại! Đang quay về trang gốc.');
       window.location.href = window.location.origin + window.location.pathname;
       return;
     }
@@ -331,19 +404,33 @@ if (roomRef) {
       const card = document.createElement('article');
       card.className = 'memory-card';
 
+      if (item.milestoneDate) {
+        const dateTag = document.createElement('div');
+        dateTag.className = 'memory-date-tag';
+        dateTag.textContent = formatMilestoneDate(item.milestoneDate);
+        card.appendChild(dateTag);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'card-action-group';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button'; editBtn.className = 'card-action-btn edit'; editBtn.title = 'Sửa mốc kỷ niệm này'; editBtn.textContent = '✎';
+      editBtn.addEventListener('click', () => {
+        if (window.openEditMilestoneModal) window.openEditMilestoneModal(doc.id, item);
+      });
+
       const delBtn = document.createElement('button');
-      delBtn.type = 'button'; delBtn.className = 'delete-post-btn'; delBtn.title = 'Xóa bài này'; delBtn.textContent = '✕';
+      delBtn.type = 'button'; delBtn.className = 'card-action-btn del'; delBtn.title = 'Xóa bài này'; delBtn.textContent = '✕';
       delBtn.addEventListener('click', async () => {
         let pin = sessionStorage.getItem(pinValSessionKey);
         if (!pin) {
-          pin = prompt('Nhập mật khẩu quản trị của link này để xóa vĩnh viễn:');
+          pin = prompt('Nhập mật khẩu quản trị để xóa vĩnh viễn:');
           if (pin === null) return;
           if (!activeAdminPin || pin !== activeAdminPin) { alert('Sai mật khẩu!'); return; }
           sessionStorage.setItem(pinSessionKey, 'true');
           sessionStorage.setItem(pinValSessionKey, pin);
-        } else if (!confirm('Bạn chắc chắn muốn xóa vĩnh viễn bài kỷ niệm này?')) {
-          return;
-        }
+        } else if (!confirm('Bạn chắc chắn muốn xóa vĩnh viễn bài kỷ niệm này?')) return;
 
         delBtn.disabled = true; delBtn.textContent = '⏳';
         try {
@@ -361,23 +448,38 @@ if (roomRef) {
           delBtn.disabled = false; delBtn.textContent = '✕';
         }
       });
-      card.appendChild(delBtn);
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      card.appendChild(actions);
 
       if (Array.isArray(item.media) && item.media.length > 0) {
+        const gridWrap = document.createElement('div');
+        gridWrap.style.position = 'relative';
         const grid = document.createElement('div');
         grid.className = 'memory-media-grid' + (item.media.length > 1 ? ' multi' : '');
-        item.media.forEach((m) => {
+        item.media.forEach((m, idx) => {
           if (m.type === 'video') {
             const video = document.createElement('video');
             video.src = m.url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
             grid.appendChild(video);
           } else {
             const img = document.createElement('img');
-            img.src = m.url; img.alt = item.title || 'Kỷ niệm'; img.loading = 'lazy';
+            img.src = m.url; img.alt = item.title || 'Kỷ niệm'; img.loading = 'lazy'; img.style.cursor = 'zoom-in';
+            img.addEventListener('click', () => openMediaLightbox(item.media, item.title, idx));
             grid.appendChild(img);
           }
         });
-        card.appendChild(grid);
+        gridWrap.appendChild(grid);
+        if (item.media.length > 1) {
+          const badge = document.createElement('div');
+          badge.className = 'media-count-badge';
+          badge.textContent = '1/' + item.media.length + ' · Bấm xem lướt';
+          badge.style.pointerEvents = 'auto'; badge.style.cursor = 'pointer';
+          badge.addEventListener('click', () => openMediaLightbox(item.media, item.title, 0));
+          gridWrap.appendChild(badge);
+        }
+        card.appendChild(gridWrap);
       }
 
       if (item.title) {
@@ -390,6 +492,7 @@ if (roomRef) {
     });
   });
 }
+
   // === 5. BẢNG ĐIỀU KHIỂN THÊM BÀI / ĐỔI NHẠC / ĐỔI NGÀY / SAO CHÉP LINK ===
 (function initAdminModal() {
   if (!roomRef) return;
