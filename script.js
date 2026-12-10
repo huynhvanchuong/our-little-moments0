@@ -12,11 +12,22 @@ const firebaseConfig = {
 const CLOUDINARY_CLOUD_NAME = "r4j878km";
 const CLOUDINARY_UPLOAD_PRESET = "kyniem";
 let activeAdminPin = "";
-const DELETE_WORKER_URL = "https://xoa-anh-kyniem.vanvanchuongchuong.workers.dev";
+const DELETE_WORKER_URL = "https://workers.dev";
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
+// === XÁC ĐỊNH MÃ LINK RIÊNG (?id=...) ===
+const urlParams = new URLSearchParams(window.location.search);
+let currentRoomId = (urlParams.get('id') || '').trim();
+const roomRef = currentRoomId ? db.collection('rooms').doc(currentRoomId) : null;
+const memoriesCol = roomRef ? roomRef.collection('memories') : null;
+
+function createRoomSlug(n1, n2) {
+  const clean = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const rand = Math.random().toString(36).substring(2, 6);
+  return (clean(n1) + '-' + clean(n2) + '-' + rand).replace(/^-+/, '');
+}
 
 // === 2. TRANG BÌA & NHẠC NỀN ===
 const cover = document.getElementById('cover');
@@ -54,8 +65,6 @@ function toggleMusic() {
   }
 }
 
-let savedCoupleNames = null;
-
 function applyCoupleNames(name1, name2) {
   const topbarNamesEl = document.querySelector('.topbar-names');
   if (topbarNamesEl && name1 && name2) {
@@ -74,52 +83,53 @@ function enterStoryScreen() {
   memories.classList.add('visible');
   memories.setAttribute('aria-hidden', 'false');
   playBackgroundMusic();
-  setTimeout(() => {
-    cover.style.display = 'none';
-  }, 950);
+  setTimeout(() => { cover.style.display = 'none'; }, 950);
 }
 
 openButton.addEventListener('click', async () => {
-  if (savedCoupleNames && savedCoupleNames.name1 && savedCoupleNames.name2) {
+  if (currentRoomId) {
     enterStoryScreen();
     return;
   }
 
-  const name1 = prompt('Lần đầu thiết lập: Nhập tên người thứ nhất:');
+  const name1 = prompt('Tạo trang kỷ niệm mới — Nhập tên người thứ nhất:');
   if (!name1 || !name1.trim()) return;
 
   const name2 = prompt('Nhập tên người thứ hai:');
   if (!name2 || !name2.trim()) return;
 
-  const newPin = prompt('Tạo mật khẩu quản trị (dùng để thêm/xóa bài, đổi nhạc & ngày sau này):');
+  const newPin = prompt('Tạo mật khẩu quản trị riêng cho link này (dùng để thêm/xóa bài, đổi nhạc & ngày):');
   if (!newPin || !newPin.trim()) {
     alert('Bạn cần nhập mật khẩu để bảo vệ trang kỷ niệm!');
     return;
   }
 
-  const clean1 = name1.trim();
-  const clean2 = name2.trim();
-  const cleanPin = newPin.trim();
+  const clean1 = name1.trim(), clean2 = name2.trim(), cleanPin = newPin.trim();
+  const newId = createRoomSlug(clean1, clean2);
 
-  await db.collection('settings').doc('main').set({
-    name1: clean1,
-    name2: clean2,
-    adminPin: cleanPin
-  }, { merge: true });
+  openButton.disabled = true;
+  openButton.textContent = 'Đang tạo link riêng...';
 
-  savedCoupleNames = { name1: clean1, name2: clean2 };
-  activeAdminPin = cleanPin;
-  sessionStorage.setItem('admin_unlocked', 'true');
-  sessionStorage.setItem('activeAdminPin_val', cleanPin);
+  try {
+    await db.collection('rooms').doc(newId).set({
+      name1: clean1,
+      name2: clean2,
+      adminPin: cleanPin,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
 
-  applyCoupleNames(clean1, clean2);
-  enterStoryScreen();
+    const newUrl = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(newId);
+    alert('Đã tạo trang kỷ niệm riêng thành công!\n\nHãy lưu hoặc sao chép đường link này để sử dụng từ lần sau:\n' + newUrl);
+    window.location.href = newUrl;
+  } catch (err) {
+    alert('Lỗi tạo trang: ' + err.message);
+    openButton.disabled = false;
+    openButton.textContent = 'Mở xem kỷ niệm';
+  }
 });
-
 
 musicButton.addEventListener('click', toggleMusic);
 setMusicIcon(false);
-
 // === 3. ĐỒNG HỒ LẬT ĐẾM NGÀY YÊU & DÒNG THỜI GIAN ===
 let currentStartDateStr = '2026-09-02T00:00';
 const heroSection = document.querySelector('.hero');
@@ -149,38 +159,26 @@ document.body.appendChild(miniClock);
 function updateFlipCard(id, newVal) {
   const card = document.getElementById(id);
   if (!card) return;
-  const top = card.querySelector('.top');
-  const bottom = card.querySelector('.bottom');
-  const flapTop = card.querySelector('.flap-top');
-  const flapBottom = card.querySelector('.flap-bottom');
+  const top = card.querySelector('.top'), bottom = card.querySelector('.bottom');
+  const flapTop = card.querySelector('.flap-top'), flapBottom = card.querySelector('.flap-bottom');
   const oldVal = top.textContent;
   if (oldVal === newVal) return;
 
   flapTop.textContent = oldVal;
   flapBottom.textContent = newVal;
   top.textContent = newVal;
-
   card.classList.remove('is-flipping');
   void card.offsetWidth;
   card.classList.add('is-flipping');
-
-  setTimeout(() => {
-    bottom.textContent = newVal;
-    card.classList.remove('is-flipping');
-  }, 480);
+  setTimeout(() => { bottom.textContent = newVal; card.classList.remove('is-flipping'); }, 480);
 }
 
-function pad2(n) {
-  return String(Math.max(0, n)).padStart(2, '0');
-}
+function pad2(n) { return String(Math.max(0, n)).padStart(2, '0'); }
 
 function tickLoveCounter() {
-  const start = new Date(currentStartDateStr);
-  const now = new Date();
+  const start = new Date(currentStartDateStr), now = new Date();
   if (isNaN(start.getTime())) return;
-
-  let diffMs = now - start;
-  if (diffMs < 0) diffMs = 0;
+  let diffMs = Math.max(0, now - start);
 
   let years = now.getFullYear() - start.getFullYear();
   let months = now.getMonth() - start.getMonth();
@@ -192,36 +190,21 @@ function tickLoveCounter() {
   if (secs < 0) { secs += 60; mins--; }
   if (mins < 0) { mins += 60; hours--; }
   if (hours < 0) { hours += 24; days--; }
-  if (days < 0) {
-    const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-    days += prevMonth.getDate();
-    months--;
-  }
+  if (days < 0) { days += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); months--; }
   if (months < 0) { months += 12; years--; }
-  if (years < 0) { years = 0; months = 0; days = 0; hours = 0; mins = 0; secs = 0; }
+  if (years < 0) { years = months = days = hours = mins = secs = 0; }
 
-  const yStr = pad2(years);
-  const moStr = pad2(months);
-  const dStr = pad2(days);
-  const hStr = pad2(hours);
-  const miStr = pad2(mins);
-  const sStr = pad2(secs);
+  const yStr = pad2(years), moStr = pad2(months), dStr = pad2(days);
+  const hStr = pad2(hours), miStr = pad2(mins), sStr = pad2(secs);
 
-  updateFlipCard('fc-years', yStr);
-  updateFlipCard('fc-months', moStr);
-  updateFlipCard('fc-days', dStr);
-  updateFlipCard('fc-hours', hStr);
-  updateFlipCard('fc-mins', miStr);
-  updateFlipCard('fc-secs', sStr);
+  updateFlipCard('fc-years', yStr); updateFlipCard('fc-months', moStr); updateFlipCard('fc-days', dStr);
+  updateFlipCard('fc-hours', hStr); updateFlipCard('fc-mins', miStr); updateFlipCard('fc-secs', sStr);
 
   const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
   const totalEl = document.getElementById('loveTotalDays');
   if (totalEl) totalEl.textContent = 'Tổng cộng: ' + totalDays.toLocaleString('vi-VN') + ' ngày bên nhau';
-
   const miniText = document.getElementById('miniClockText');
-  if (miniText) {
-    miniText.textContent = yStr + ' năm · ' + moStr + ' tháng · ' + dStr + ' ngày · ' + hStr + ':' + miStr + ':' + sStr;
-  }
+  if (miniText) miniText.textContent = yStr + ' năm · ' + moStr + ' tháng · ' + dStr + ' ngày · ' + hStr + ':' + miStr + ':' + sStr;
 }
 
 setInterval(tickLoveCounter, 1000);
@@ -229,141 +212,121 @@ tickLoveCounter();
 
 window.addEventListener('scroll', () => {
   const rect = counterBox.getBoundingClientRect();
-  if (rect.bottom < 70) {
-    counterBox.classList.add('docked');
-    miniClock.classList.add('visible');
-  } else {
-    counterBox.classList.remove('docked');
-    miniClock.classList.remove('visible');
-  }
-});
-// === 4. ĐỒNG BỘ DỮ LIỆU FIREBASE REALTIME ===
-db.collection('settings').doc('main').onSnapshot((doc) => {
-  if (!doc.exists) return;
-  const data = doc.data();
-  if (data.startDate) {
-    currentStartDateStr = data.startDate;
-    tickLoveCounter();
-  }
-  if (data.musicUrl && data.musicUrl !== currentMusicUrl) {
-    currentMusicUrl = data.musicUrl;
-    const wasPlaying = isMusicPlaying;
-    bgMusic.src = currentMusicUrl;
-    if (wasPlaying) playBackgroundMusic();
-  }
+  counterBox.classList.toggle('docked', rect.bottom < 70);
+  miniClock.classList.toggle('visible', rect.bottom < 70);
 });
 
+// === 4. ĐỒNG BỘ DỮ LIỆU FIREBASE THEO TỪNG LINK RIÊNG ===
 const cardObserver = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('in-view');
-    }
-  });
+  entries.forEach((entry) => { if (entry.isIntersecting) entry.target.classList.add('in-view'); });
 }, { threshold: 0.12 });
 
+const pinSessionKey = 'admin_unlocked_' + (currentRoomId || 'root');
+const pinValSessionKey = 'admin_pin_val_' + (currentRoomId || 'root');
+
 function checkAdminPin(inputPin) {
-  if (sessionStorage.getItem('admin_unlocked') === 'true') return true;
-  if (inputPin === activeAdminPin) return true;
-  return false;
+  if (!activeAdminPin) return false;
+  return sessionStorage.getItem(pinSessionKey) === 'true' || inputPin === activeAdminPin;
 }
 
-db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
-  timelineEl.innerHTML = '';
-  if (snapshot.empty) {
-    timelineEl.innerHTML = '<div class="empty-state">Chưa có kỷ niệm nào. Bấm nút <strong>+</strong> ở góc trái dưới để thêm khoảnh khắc đầu tiên nhé!</div>';
-    return;
-  }
+if (roomRef) {
+  roomRef.onSnapshot((doc) => {
+    if (!doc.exists) {
+      alert('Đường link kỷ niệm này không tồn tại! Đang quay về trang gốc để tạo link mới.');
+      window.location.href = window.location.origin + window.location.pathname;
+      return;
+    }
+    const data = doc.data();
+    if (data.adminPin) activeAdminPin = data.adminPin;
+    if (data.name1 && data.name2) applyCoupleNames(data.name1, data.name2);
+    if (data.startDate) { currentStartDateStr = data.startDate; tickLoveCounter(); }
+    if (data.musicUrl && data.musicUrl !== currentMusicUrl) {
+      currentMusicUrl = data.musicUrl;
+      const wasPlaying = isMusicPlaying;
+      bgMusic.src = currentMusicUrl;
+      if (wasPlaying) playBackgroundMusic();
+    }
+  });
 
-  snapshot.forEach((doc) => {
-    const item = doc.data();
-    const card = document.createElement('article');
-    card.className = 'memory-card';
+  memoriesCol.orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
+    timelineEl.innerHTML = '';
+    if (snapshot.empty) {
+      timelineEl.innerHTML = '<div class="empty-state">Chưa có kỷ niệm nào. Bấm nút <strong>+</strong> ở góc trái dưới để thêm khoảnh khắc đầu tiên nhé!</div>';
+      return;
+    }
 
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'delete-post-btn';
-    delBtn.title = 'Xóa bài này';
-    delBtn.textContent = '✕';
-           delBtn.addEventListener('click', async () => {
-      let pin = sessionStorage.getItem('activeAdminPin_val');
-      if (!pin) {
-        pin = prompt('Nhập mật khẩu để xóa vĩnh viễn bài kỷ niệm này:');
-        if (pin === null) return;
-        if (pin !== activeAdminPin) {
-          alert('Sai mật khẩu!');
+    snapshot.forEach((doc) => {
+      const item = doc.data();
+      const card = document.createElement('article');
+      card.className = 'memory-card';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button'; delBtn.className = 'delete-post-btn'; delBtn.title = 'Xóa bài này'; delBtn.textContent = '✕';
+      delBtn.addEventListener('click', async () => {
+        let pin = sessionStorage.getItem(pinValSessionKey);
+        if (!pin) {
+          pin = prompt('Nhập mật khẩu quản trị của link này để xóa vĩnh viễn:');
+          if (pin === null) return;
+          if (!activeAdminPin || pin !== activeAdminPin) { alert('Sai mật khẩu!'); return; }
+          sessionStorage.setItem(pinSessionKey, 'true');
+          sessionStorage.setItem(pinValSessionKey, pin);
+        } else if (!confirm('Bạn chắc chắn muốn xóa vĩnh viễn bài kỷ niệm này?')) {
           return;
         }
-        sessionStorage.setItem('admin_unlocked', 'true');
-        sessionStorage.setItem('activeAdminPin_val', pin);
-      } else if (!confirm('Bạn chắc chắn muốn xóa vĩnh viễn bài kỷ niệm này (cả trên web lẫn Cloudinary)?')) {
-        return;
-      }
 
-      delBtn.disabled = true;
-      delBtn.textContent = '⏳';
-      try {
-        if (Array.isArray(item.media) && item.media.some(m => m.publicId)) {
-          const res = await fetch(DELETE_WORKER_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pin: pin, items: item.media })
-          });
-          if (!res.ok) throw new Error('Không thể xóa file trên Cloudinary');
-        }
-        await db.collection('memories').doc(doc.id).delete();
-      } catch (err) {
-        alert('Lỗi khi xóa: ' + err.message);
-        delBtn.disabled = false;
-        delBtn.textContent = '✕';
-      }
-    });
-    card.appendChild(delBtn);
-
-    if (Array.isArray(item.media) && item.media.length > 0) {
-      const grid = document.createElement('div');
-      grid.className = 'memory-media-grid' + (item.media.length > 1 ? ' multi' : '');
-
-      item.media.forEach((m) => {
-        if (m.type === 'video') {
-          const video = document.createElement('video');
-          video.src = m.url;
-          video.controls = true;
-          video.playsInline = true;
-          video.preload = 'metadata';
-          grid.appendChild(video);
-        } else {
-          const img = document.createElement('img');
-          img.src = m.url;
-          img.alt = item.title || 'Kỷ niệm';
-          img.loading = 'lazy';
-          grid.appendChild(img);
+        delBtn.disabled = true; delBtn.textContent = '⏳';
+        try {
+          if (Array.isArray(item.media) && item.media.some(m => m.publicId)) {
+            const res = await fetch(DELETE_WORKER_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pin: pin, items: item.media, roomId: currentRoomId })
+            });
+            if (!res.ok) throw new Error('Không thể xóa file trên Cloudinary');
+          }
+          await memoriesCol.doc(doc.id).delete();
+        } catch (err) {
+          alert('Lỗi khi xóa: ' + err.message);
+          delBtn.disabled = false; delBtn.textContent = '✕';
         }
       });
-      card.appendChild(grid);
-    }
+      card.appendChild(delBtn);
 
-    if (item.title) {
-      const caption = document.createElement('p');
-      caption.className = 'memory-caption';
-      caption.textContent = item.title;
-      card.appendChild(caption);
-    }
+      if (Array.isArray(item.media) && item.media.length > 0) {
+        const grid = document.createElement('div');
+        grid.className = 'memory-media-grid' + (item.media.length > 1 ? ' multi' : '');
+        item.media.forEach((m) => {
+          if (m.type === 'video') {
+            const video = document.createElement('video');
+            video.src = m.url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
+            grid.appendChild(video);
+          } else {
+            const img = document.createElement('img');
+            img.src = m.url; img.alt = item.title || 'Kỷ niệm'; img.loading = 'lazy';
+            grid.appendChild(img);
+          }
+        });
+        card.appendChild(grid);
+      }
 
-    timelineEl.appendChild(card);
-    cardObserver.observe(card);
+      if (item.title) {
+        const caption = document.createElement('p');
+        caption.className = 'memory-caption'; caption.textContent = item.title;
+        card.appendChild(caption);
+      }
+      timelineEl.appendChild(card);
+      cardObserver.observe(card);
+    });
   });
-});
-
-// === 5. BẢNG ĐIỀU KHIỂN THÊM BÀI / ĐỔI NHẠC / ĐỔI NGÀY ===
+}
+  // === 5. BẢNG ĐIỀU KHIỂN THÊM BÀI / ĐỔI NHẠC / ĐỔI NGÀY / SAO CHÉP LINK ===
 (function initAdminModal() {
+  if (!roomRef) return;
   const MAX_IMAGE_MB = 10;
   const MAX_VIDEO_AUDIO_MB = 100;
 
   const fab = document.createElement('button');
-  fab.type = 'button';
-  fab.className = 'admin-fab';
-  fab.title = 'Thêm kỷ niệm / Cài đặt';
-  fab.textContent = '+';
+  fab.type = 'button'; fab.className = 'admin-fab'; fab.title = 'Thêm kỷ niệm / Cài đặt'; fab.textContent = '+';
   document.body.appendChild(fab);
 
   const backdrop = document.createElement('div');
@@ -379,22 +342,25 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
       '<form id="tab-post" class="tab-content">',
         '<div class="form-group"><label>Chọn ảnh (≤10MB/ảnh) hoặc video (≤100MB)</label><input type="file" id="mediaFilesInput" accept="image/*,video/*" multiple required /></div>',
         '<div class="form-group"><label>Lời dẫn kỷ niệm (Title)</label><textarea id="postTitleInput" placeholder="Viết dòng cảm xúc cho khoảnh khắc này..."></textarea></div>',
-        '<div class="form-group pin-group"><label>Mật khẩu xác nhận</label><input type="password" id="postPinInput" placeholder="Nhập mật khẩu..." /></div>',
-        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>',
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="postPinInput" placeholder="Nhập mật khẩu..." /></div>',
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>',
         '<button type="submit" class="submit-btn" id="postSubmitBtn">Đăng kỷ niệm</button>',
       '</form>',
       '<form id="tab-music" class="tab-content" style="display:none;">',
         '<div class="form-group"><label>Chọn file nhạc mới (≤100MB)</label><input type="file" id="musicFileInput" accept="audio/*" required /></div>',
-        '<div class="form-group pin-group"><label>Mật khẩu xác nhận</label><input type="password" id="musicPinInput" placeholder="Nhập mật khẩu..." /></div>',
-        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>',
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="musicPinInput" placeholder="Nhập mật khẩu..." /></div>',
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>',
         '<button type="submit" class="submit-btn" id="musicSubmitBtn">Tải nhạc lên & Áp dụng</button>',
       '</form>',
       '<form id="tab-date" class="tab-content" style="display:none;">',
         '<div class="form-group"><label>Chọn ngày & giờ bắt đầu đếm</label><input type="datetime-local" id="globalDateInput" required /></div>',
-        '<div class="form-group pin-group"><label>Mật khẩu xác nhận</label><input type="password" id="datePinInput" placeholder="Nhập mật khẩu..." /></div>',
-        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>',
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="datePinInput" placeholder="Nhập mật khẩu..." /></div>',
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>',
         '<button type="submit" class="submit-btn" id="dateSubmitBtn">Lưu mốc thời gian chung</button>',
       '</form>',
+      '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--th-border);text-align:center;">',
+        '<button type="button" id="copyRoomLinkBtn" style="background:none;border:1px solid var(--th-border);color:var(--th-accent);padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer;">🔗 Sao chép link trang kỷ niệm này</button>',
+      '</div>',
       '<div class="status-msg" id="modalStatusMsg"></div>',
     '</div>'
   ].join('');
@@ -402,8 +368,14 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
 
   const statusMsg = document.getElementById('modalStatusMsg');
 
+  document.getElementById('copyRoomLinkBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(window.location.href).then(() => {
+      statusMsg.textContent = '✅ Đã sao chép link trang kỷ niệm này!';
+    });
+  });
+
   function syncPinUI() {
-    const unlocked = sessionStorage.getItem('admin_unlocked') === 'true';
+    const unlocked = sessionStorage.getItem(pinSessionKey) === 'true';
     backdrop.querySelectorAll('.pin-group, .remember-group').forEach((el) => {
       el.style.display = unlocked ? 'none' : 'block';
     });
@@ -412,7 +384,8 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
   function handlePinSuccess(formEl) {
     const chk = formEl.querySelector('.remember-pin-chk');
     if (chk && chk.checked) {
-      sessionStorage.setItem('admin_unlocked', 'true');
+      sessionStorage.setItem(pinSessionKey, 'true');
+      sessionStorage.setItem(pinValSessionKey, activeAdminPin);
       syncPinUI();
     }
   }
@@ -422,29 +395,20 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
     for (const file of this.files) {
       const sizeMB = file.size / (1024 * 1024);
       const isVideo = file.type.startsWith('video/');
-      if (!isVideo && sizeMB > MAX_IMAGE_MB) {
-        statusMsg.textContent = '⚠️ Ảnh "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá giới hạn 10MB/ảnh)!';
-        this.value = '';
-        return;
-      }
-      if (isVideo && sizeMB > MAX_VIDEO_AUDIO_MB) {
-        statusMsg.textContent = '⚠️ Video "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá giới hạn 100MB)!';
-        this.value = '';
-        return;
-      }
+      if (!isVideo && sizeMB > MAX_IMAGE_MB) { statusMsg.textContent = '⚠️ Ảnh "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá 10MB/ảnh)!'; this.value = ''; return; }
+      if (isVideo && sizeMB > MAX_VIDEO_AUDIO_MB) { statusMsg.textContent = '⚠️ Video "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá 100MB)!'; this.value = ''; return; }
     }
   });
 
   document.getElementById('musicFileInput').addEventListener('change', function () {
     statusMsg.textContent = '';
     const file = this.files[0];
-    if (!file) return;
-    const sizeMB = file.size / (1024 * 1024);
-    if (sizeMB > MAX_VIDEO_AUDIO_MB) {
-      statusMsg.textContent = '⚠️ File nhạc "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá giới hạn 100MB)!';
+    if (file && file.size / (1024 * 1024) > MAX_VIDEO_AUDIO_MB) {
+      statusMsg.textContent = '⚠️ File nhạc nặng vượt quá 100MB!';
       this.value = '';
     }
   });
+
   fab.addEventListener('click', () => {
     statusMsg.textContent = '';
     syncPinUI();
@@ -452,14 +416,8 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
     backdrop.classList.add('open');
   });
 
-  document.getElementById('closeModalBtn').addEventListener('click', () => {
-    backdrop.classList.remove('open');
-  });
-
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) backdrop.classList.remove('open');
-  });
-
+  document.getElementById('closeModalBtn').addEventListener('click', () => backdrop.classList.remove('open'));
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); });
   backdrop.querySelectorAll('.modal-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       backdrop.querySelectorAll('.modal-tab').forEach((t) => t.classList.remove('active'));
@@ -474,125 +432,66 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-
     const cloudHost = ['api', 'cloudinary', 'com'].join('.');
-    const uploadUrl = 'https://' + cloudHost + '/v1_1/' + CLOUDINARY_CLOUD_NAME + '/auto/upload';
-    const res = await fetch(uploadUrl, {
-      method: 'POST',
-      body: formData
-    });
+    const res = await fetch('https://' + cloudHost + '/v1_1/' + CLOUDINARY_CLOUD_NAME + '/auto/upload', { method: 'POST', body: formData });
     if (!res.ok) throw new Error('Lỗi tải file lên Cloudinary');
     const data = await res.json();
     let finalUrl = data.secure_url;
-    if (data.resource_type === 'video' && finalUrl.toLowerCase().endsWith('.mov')) {
-      finalUrl = finalUrl.replace(/\.mov$/i, '.mp4');
-    }
-        return {
-      url: finalUrl,
-      publicId: data.public_id,
-      type: data.resource_type === 'video' ? 'video' : 'image'
-    };
-
+    if (data.resource_type === 'video' && finalUrl.toLowerCase().endsWith('.mov')) finalUrl = finalUrl.replace(/\.mov$/i, '.mp4');
+    return { url: finalUrl, publicId: data.public_id, type: data.resource_type === 'video' ? 'video' : 'image' };
   }
 
   document.getElementById('tab-post').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const pin = document.getElementById('postPinInput').value;
-    if (!checkAdminPin(pin)) {
-      statusMsg.textContent = '❌ Sai mật khẩu rồi!';
-      return;
-    }
-
+    if (!checkAdminPin(document.getElementById('postPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
     const files = document.getElementById('mediaFilesInput').files;
     const title = document.getElementById('postTitleInput').value.trim();
     const btn = document.getElementById('postSubmitBtn');
     if (!files.length) return;
-
     try {
       btn.disabled = true;
-      statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên... vui lòng đợi chút nhé';
-
+      statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên...';
       const uploadedMedia = [];
-      for (const file of files) {
-        const result = await uploadToCloudinary(file);
-        uploadedMedia.push(result);
-      }
-
-      await db.collection('memories').add({
-        media: uploadedMedia,
-        title: title,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-
+      for (const file of files) uploadedMedia.push(await uploadToCloudinary(file));
+      await memoriesCol.add({ media: uploadedMedia, title: title, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
       handlePinSuccess(e.target);
       e.target.reset();
       statusMsg.textContent = '✅ Đã đăng kỷ niệm thành công!';
       setTimeout(() => backdrop.classList.remove('open'), 800);
-    } catch (err) {
-      statusMsg.textContent = '❌ Có lỗi xảy ra: ' + err.message;
-    } finally {
-      btn.disabled = false;
-    }
+    } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
   });
 
   document.getElementById('tab-music').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const pin = document.getElementById('musicPinInput').value;
-    if (!checkAdminPin(pin)) {
-      statusMsg.textContent = '❌ Sai mật khẩu rồi!';
-      return;
-    }
-
+    if (!checkAdminPin(document.getElementById('musicPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
     const file = document.getElementById('musicFileInput').files[0];
     const btn = document.getElementById('musicSubmitBtn');
     if (!file) return;
-
     try {
       btn.disabled = true;
       statusMsg.textContent = '⏳ Đang tải bài nhạc mới lên...';
       const uploaded = await uploadToCloudinary(file);
-
-      await db.collection('settings').doc('main').set({
-        musicUrl: uploaded.url
-      }, { merge: true });
-
+      await roomRef.set({ musicUrl: uploaded.url }, { merge: true });
       handlePinSuccess(e.target);
       e.target.reset();
-      statusMsg.textContent = '✅ Đã đổi nhạc nền cho toàn bộ trang web!';
+      statusMsg.textContent = '✅ Đã đổi nhạc nền cho link này!';
       setTimeout(() => backdrop.classList.remove('open'), 800);
-    } catch (err) {
-      statusMsg.textContent = '❌ Lỗi tải nhạc: ' + err.message;
-    } finally {
-      btn.disabled = false;
-    }
+    } catch (err) { statusMsg.textContent = '❌ Lỗi tải nhạc: ' + err.message; } finally { btn.disabled = false; }
   });
 
   document.getElementById('tab-date').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const pin = document.getElementById('datePinInput').value;
-    if (!checkAdminPin(pin)) {
-      statusMsg.textContent = '❌ Sai mật khẩu rồi!';
-      return;
-    }
-
+    if (!checkAdminPin(document.getElementById('datePinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
     const newDate = document.getElementById('globalDateInput').value;
     const btn = document.getElementById('dateSubmitBtn');
     if (!newDate) return;
-
     try {
       btn.disabled = true;
-      await db.collection('settings').doc('main').set({
-        startDate: newDate
-      }, { merge: true });
-
+      await roomRef.set({ startDate: newDate }, { merge: true });
       handlePinSuccess(e.target);
-      statusMsg.textContent = '✅ Đã cập nhật mốc thời gian cho mọi thiết bị!';
+      statusMsg.textContent = '✅ Đã cập nhật mốc thời gian!';
       setTimeout(() => backdrop.classList.remove('open'), 800);
-    } catch (err) {
-      statusMsg.textContent = '❌ Lỗi lưu ngày: ' + err.message;
-    } finally {
-      btn.disabled = false;
-    }
+    } catch (err) { statusMsg.textContent = '❌ Lỗi lưu ngày: ' + err.message; } finally { btn.disabled = false; }
   });
 })();
 
@@ -630,35 +529,21 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
 
   function applyTheme(themeId) {
     const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
-    Object.entries(theme.vars).forEach(([key, val]) => {
-      document.documentElement.style.setProperty(key, val);
-    });
+    Object.entries(theme.vars).forEach(([key, val]) => document.documentElement.style.setProperty(key, val));
     nameLabel.textContent = theme.name;
     localStorage.setItem('memories_theme_id', theme.id);
-    swatchesBox.querySelectorAll('.theme-swatch').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.id === theme.id);
-    });
+    swatchesBox.querySelectorAll('.theme-swatch').forEach((btn) => btn.classList.toggle('active', btn.dataset.id === theme.id));
   }
 
   THEMES.forEach((t) => {
     const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'theme-swatch';
-    btn.dataset.id = t.id;
-    btn.style.backgroundColor = t.swatch;
-    btn.title = t.name;
+    btn.type = 'button'; btn.className = 'theme-swatch'; btn.dataset.id = t.id;
+    btn.style.backgroundColor = t.swatch; btn.title = t.name;
     btn.addEventListener('click', () => applyTheme(t.id));
     swatchesBox.appendChild(btn);
   });
 
-  toggleBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    panel.classList.toggle('open');
-  });
-  document.addEventListener('click', (e) => {
-    if (!widget.contains(e.target)) panel.classList.remove('open');
-  });
-
-  const savedTheme = localStorage.getItem('memories_theme_id') || 'warm-terracotta';
-  applyTheme(savedTheme);
+  toggleBtn.addEventListener('click', (e) => { e.stopPropagation(); panel.classList.toggle('open'); });
+  document.addEventListener('click', (e) => { if (!widget.contains(e.target)) panel.classList.remove('open'); });
+  applyTheme(localStorage.getItem('memories_theme_id') || 'warm-terracotta');
 })();
