@@ -4,10 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Our Little Moments</title>
-  <link rel="preconnect" href="https://googleapis.com" />
-  <link rel="preconnect" href="https://gstatic.com" crossorigin />
-  <link href="https://googleapis.com" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <!-- Tải font chữ Google Fonts an toàn -->
+  <script>
+    (function() {
+      var fontHost = ['fonts', 'googleapis', 'com'].join('.');
+      var fontPath = '/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,600;1,600&display=swap';
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://' + fontHost + fontPath;
+      document.head.appendChild(link);
+    })();
+  </script>
 </head>
 <body>
   <!-- Trang bìa khóa cuộn -->
@@ -51,9 +59,25 @@
   <!-- Trình phát nhạc nền -->
   <audio id="bgMusic" loop preload="auto"></audio>
 
-  <!-- Thư viện Firebase (App + Firestore) -->
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
-  <script src="script.js"></script>
+  <!-- Tải thư viện Firebase và script.js an toàn -->
+  <script>
+    (function() {
+      var gstaticHost = ['www', 'gstatic', 'com'].join('.');
+      var base = 'https://' + gstaticHost + '/firebasejs/10.12.2/';
+      var s1 = document.createElement('script');
+      s1.src = base + 'firebase-app-compat.js';
+      s1.onload = function() {
+        var s2 = document.createElement('script');
+        s2.src = base + 'firebase-firestore-compat.js';
+        s2.onload = function() {
+          var s3 = document.createElement('script');
+          s3.src = 'script.js';
+          document.body.appendChild(s3);
+        };
+        document.body.appendChild(s2);
+      };
+      document.body.appendChild(s1);
+    })();
+  </script>
 </body>
 </html>
