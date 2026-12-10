@@ -1,11 +1,12 @@
 // === 1. CẤU HÌNH FIREBASE & CLOUDINARY ===
 const firebaseConfig = {
-  apiKey: "AIzaSyD-THAY-MA-API-CUA-BAN",
+  apiKey: "AIzaSyAjjvWJQSGETmNqJMriJZp7x7EHwd9R18",
   authDomain: "https://firebaseapp.com",
-  projectId: "ten-du-an",
-  storageBucket: "https://appspot.com",
-  messagingSenderId: "123456789",
-  appId: "1:123456789:web:abcdef"
+  projectId: "kyniem-21bd1",
+  storageBucket: "kyniem-21bd1.firebasestorage.app",
+  messagingSenderId: "716715878267",
+  appId: "1:716715878267:web:a827038cd2f29082eb7fde",
+  measurementId: "G-NJED74H3QG"
 };
 
 const CLOUDINARY_CLOUD_NAME = "r4j878km";
@@ -14,6 +15,7 @@ const ADMIN_PIN = "0209";
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+
 
 // === 2. TRANG BÌA & NHẠC NỀN ===
 const cover = document.getElementById('cover');
