@@ -701,3 +701,79 @@ body.story-open {
 .theme-swatch.active { transform: scale(1.12); box-shadow: 0 0 0 2px var(--th-accent); }
 .theme-name-label { font-size: 11.5px; text-align: center; color: var(--th-muted); }
 
+/* === 6. HỘP THOẠI KHỞI TẠO LÃNG MẠN & THANH CHIA SẺ LINK / QR === */
+.setup-modal-box {
+  max-width: 380px;
+  text-align: center;
+  padding: 28px 24px;
+}
+
+.setup-subtitle {
+  font-size: 13px;
+  color: var(--th-muted);
+  margin: 6px 0 18px;
+  line-height: 1.5;
+}
+
+.setup-modal-box .form-group {
+  text-align: left;
+}
+
+.share-bar-box {
+  max-width: 580px;
+  margin: -34px auto 46px;
+  padding: 10px 14px;
+  background: var(--th-surface);
+  border: 1px solid var(--th-border);
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 4px 16px rgba(90, 60, 45, 0.04);
+}
+
+.share-link-text {
+  flex: 1;
+  font-size: 12px;
+  color: var(--th-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 6px;
+}
+
+.share-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.share-action-btn {
+  border: 1px solid var(--th-border);
+  background: var(--th-card-top);
+  color: var(--th-accent);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.share-action-btn:hover {
+  background: var(--th-card-bot);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 600px) {
+  .share-bar-box {
+    margin: -32px 18px 40px;
+    padding: 8px 10px;
+  }
+  .share-action-btn {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+}
