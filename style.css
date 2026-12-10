@@ -977,3 +977,24 @@ body.story-open {
   }
   .lb-nav-btn { display: none; }
 }
+/* === 8. THANH ĐỔI CHIỀU SẮP XẾP DÒNG THỜI GIAN === */
+.timeline-sort-bar {
+  text-align: center;
+  margin: -18px auto 34px;
+}
+
+.sort-toggle-btn {
+  border: 1px solid var(--th-border);
+  background: var(--th-surface);
+  color: var(--th-muted);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sort-toggle-btn:hover {
+  color: var(--th-accent);
+  border-color: var(--th-accent);
+}
