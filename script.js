@@ -580,9 +580,10 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
     e.stopPropagation();
     panel.classList.toggle('open');
   });
-document.addEventListener('click', (e) => {
-if (!widget.contains(e.target)) panel.classList.remove('open');
-});
-const savedTheme = localStorage.getItem('memories_theme_id') || 'warm-terracotta';
-applyTheme(savedTheme);
+  document.addEventListener('click', (e) => {
+    if (!widget.contains(e.target)) panel.classList.remove('open');
+  });
+
+  const savedTheme = localStorage.getItem('memories_theme_id') || 'warm-terracotta';
+  applyTheme(savedTheme);
 })();
