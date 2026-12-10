@@ -3,9 +3,9 @@
   --th-surface: rgba(255, 255, 255, 0.85);
   --th-card-top: #fffdfb;
   --th-card-bot: #f4ebe4;
-  --th-text: #4a3b35;
-  --th-muted: #7a6860;
-  --th-accent: #b56556;
+  --th-text: #3d302a;
+  --th-muted: #7d6b63;
+  --th-accent: #b85d4d;
   --th-border: rgba(180, 140, 120, 0.25);
 }
 
@@ -38,6 +38,7 @@ body.story-open {
   touch-action: auto !important;
 }
 
+/* === 1. TRANG BÌA TỐI GIẢN VÒNG TRÒN ĐỒNG TÂM === */
 .cover {
   position: fixed;
   inset: 0;
@@ -45,8 +46,9 @@ body.story-open {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 24px;
   background-color: var(--th-bg);
+  overflow: hidden;
   transition: opacity 0.9s ease, transform 0.9s ease;
 }
 
@@ -56,83 +58,121 @@ body.story-open {
   pointer-events: none;
 }
 
-.cover-card {
-  max-width: 440px;
-  width: 100%;
-  padding: 36px 28px;
-  text-align: center;
-  background: var(--th-surface);
+.cover-rings,
+.cover-rings::before,
+.cover-rings::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
   border: 1px solid var(--th-border);
-  border-radius: 22px;
-  box-shadow: 0 16px 40px rgba(70, 50, 40, 0.08);
+  pointer-events: none;
+}
+
+.cover-rings {
+  width: 520px;
+  height: 520px;
+}
+
+.cover-rings::before {
+  width: 780px;
+  height: 780px;
+}
+
+.cover-rings::after {
+  width: 1060px;
+  height: 1060px;
+}
+
+.cover-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 640px;
+  width: 100%;
+  text-align: center;
 }
 
 .eyebrow {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--th-muted);
-  margin-bottom: 10px;
+  margin-bottom: 18px;
 }
 
 .cover-title {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 30px;
+  font-size: clamp(46px, 7.5vw, 76px);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
   color: var(--th-text);
-  margin-bottom: 12px;
+  margin-bottom: 18px;
 }
 
-.cover-title span,
-.topbar-names span {
+.cover-title em {
+  font-style: italic;
+  font-weight: 600;
   color: var(--th-accent);
 }
 
 .cover-note {
   font-size: 14px;
   color: var(--th-muted);
-  margin-bottom: 24px;
+  margin-bottom: 30px;
 }
 
 .open-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
+  gap: 10px;
+  padding: 13px 28px;
   border: none;
   border-radius: 999px;
   background-color: var(--th-accent);
   color: #ffffff;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 500;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-  transition: transform 0.25s ease, opacity 0.25s ease;
+  box-shadow: 0 10px 24px rgba(180, 90, 75, 0.22);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .open-btn:hover {
   transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(180, 90, 75, 0.28);
 }
 
-.open-btn svg {
-  stroke: #ffffff !important;
-  color: #ffffff !important;
+.open-btn .arrow-icon {
+  font-size: 14px;
+  line-height: 1;
 }
 
+.cover-footer-tag {
+  margin-top: 38px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+  opacity: 0.75;
+}
+/* === 2. THANH TOPBAR & TIÊU ĐỀ CHÍNH === */
 .topbar {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 52px;
+  height: 54px;
   z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
+  padding: 0 40px;
   background: var(--th-surface);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -140,38 +180,46 @@ body.story-open {
 }
 
 .topbar-names {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--th-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.topbar-names span {
+  color: var(--th-accent);
+  margin: 0 3px;
+}
+
 .music-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  padding: 6px 14px;
+  border-radius: 999px;
   border: 1px solid var(--th-border);
   background: var(--th-card-top);
-  color: var(--th-accent);
+  color: var(--th-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
   cursor: pointer;
   flex-shrink: 0;
   transition: all 0.25s ease;
 }
 
 .music-btn:hover {
-  background: var(--th-accent);
-  color: #ffffff;
+  border-color: var(--th-accent);
+  color: var(--th-accent);
 }
 
 .memories {
   opacity: 0;
-  padding-top: 68px;
-  padding-bottom: 80px;
+  padding-top: 76px;
+  padding-bottom: 90px;
   transition: opacity 0.8s ease;
 }
 
@@ -181,15 +229,27 @@ body.story-open {
 
 .hero {
   text-align: center;
-  padding: 28px 16px 12px;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 46px 20px 18px;
+}
+
+.hero-eyebrow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+  margin-bottom: 14px;
 }
 
 .memories-title {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 38px;
+  font-size: clamp(36px, 5.6vw, 62px);
   font-weight: 600;
+  line-height: 1.15;
   color: var(--th-text);
-  margin-bottom: 8px;
+  margin-bottom: 16px;
 }
 
 .memories-title em {
@@ -197,26 +257,36 @@ body.story-open {
   color: var(--th-accent);
 }
 
+.hero-sub {
+  max-width: 480px;
+  margin: 0 auto 28px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--th-muted);
+}
+
 .scroll-hint {
-  font-size: 13px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
   color: var(--th-muted);
 }
 
 .scroll-arrow {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 16px;
   color: var(--th-accent);
 }
 
+/* === 3. ĐỒNG HỒ LẬT & THANH MINI STICKY === */
 .love-counter-box {
-  max-width: 580px;
-  margin: 22px auto 40px;
+  max-width: 560px;
+  margin: 24px auto 52px;
   padding: 20px 14px;
   background: var(--th-surface);
   border: 1px solid var(--th-border);
   border-radius: 16px;
   text-align: center;
-  box-shadow: 0 8px 24px rgba(90, 60, 45, 0.06);
+  box-shadow: 0 8px 24px rgba(90, 60, 45, 0.05);
   transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
@@ -226,9 +296,9 @@ body.story-open {
 }
 
 .love-counter-title {
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--th-muted);
   margin-bottom: 16px;
@@ -253,14 +323,14 @@ body.story-open {
 .flip-card {
   position: relative;
   width: 100%;
-  max-width: 74px;
-  height: 64px;
+  max-width: 72px;
+  height: 62px;
   border-radius: 10px;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   color: var(--th-accent);
   background: var(--th-card-bot);
-  box-shadow: 0 4px 10px rgba(90, 60, 45, 0.1);
+  box-shadow: 0 4px 10px rgba(90, 60, 45, 0.08);
   user-select: none;
   font-variant-numeric: tabular-nums;
 }
@@ -272,8 +342,8 @@ body.story-open {
   position: absolute;
   left: 0;
   width: 100%;
-  height: 32px;
-  line-height: 64px;
+  height: 31px;
+  line-height: 62px;
   text-align: center;
   overflow: hidden;
   backface-visibility: hidden;
@@ -298,7 +368,7 @@ body.story-open {
 .flip-card::after {
   content: '';
   position: absolute;
-  top: 31.5px;
+  top: 30.5px;
   left: 0;
   right: 0;
   height: 1px;
@@ -338,15 +408,16 @@ body.story-open {
 
 .counter-label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--th-muted);
 }
 
 .love-total-days {
   margin-top: 14px;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--th-muted);
 }
+
 .mini-sticky-clock {
   position: fixed;
   z-index: 1005;
@@ -362,107 +433,87 @@ body.story-open {
 
 .mini-sticky-clock .mini-label {
   color: var(--th-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .mini-sticky-clock .mini-time {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--th-accent);
 }
-
-@media (min-width: 769px) {
-  .mini-sticky-clock {
-    top: 0;
-    left: 50%;
-    height: 52px;
-    transform: translate(-50%, 8px);
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  .mini-sticky-clock.visible {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-@media (max-width: 768px) {
-  .topbar {
-    height: 46px;
-    padding: 0 14px;
-  }
-  .topbar-names {
-    font-size: 13px;
-  }
-  .mini-sticky-clock {
-    top: 46px;
-    left: 0;
-    right: 0;
-    padding: 5px 8px;
-    background: var(--th-surface);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--th-border);
-    font-size: 11px;
-    transform: translateY(-10px);
-  }
-  .mini-sticky-clock.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  .mini-sticky-clock .mini-label {
-    display: none;
-  }
-  .love-counter-grid {
-    gap: 5px;
-  }
-  .flip-card {
-    height: 52px;
-    font-size: 22px;
-  }
-  .flip-card .top,
-  .flip-card .bottom,
-  .flip-card .flap-top,
-  .flip-card .flap-bottom {
-    height: 26px;
-    line-height: 52px;
-  }
-  .flip-card .bottom,
-  .flip-card .flap-bottom {
-    line-height: 0;
-  }
-  .flip-card::after {
-    top: 25.5px;
-  }
-}
-
+/* === 4. DÒNG THỜI GIAN TRỤC DỌC SO LE TRÁI - PHẢI === */
 .timeline {
-  max-width: 680px;
+  position: relative;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 20px 24px 40px;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 68px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--th-accent);
+  opacity: 0.32;
+  transform: translateX(-50%);
 }
 
 .empty-state {
+  position: relative;
+  z-index: 2;
+  max-width: 440px;
+  margin: 0 auto;
   text-align: center;
-  padding: 48px 20px;
+  padding: 40px 20px;
   border: 1px dashed var(--th-border);
-  border-radius: 18px;
+  border-radius: 16px;
   color: var(--th-muted);
   font-size: 14px;
-  background: var(--th-surface);
+  background: var(--th-bg);
 }
 
 .memory-card {
   position: relative;
-  background: var(--th-surface);
-  border: 1px solid var(--th-border);
-  border-radius: 18px;
-  padding: 14px;
-  box-shadow: 0 10px 28px rgba(80, 55, 45, 0.06);
+  width: calc(50% - 44px);
+  background: transparent;
+  border: none;
+  padding: 0;
   opacity: 0;
   transform: translateY(24px);
   transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.memory-card:nth-child(odd) {
+  align-self: flex-start;
+}
+
+.memory-card:nth-child(even) {
+  align-self: flex-end;
+}
+
+.memory-card::before {
+  content: '';
+  position: absolute;
+  top: 34%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--th-bg);
+  border: 1.5px solid var(--th-accent);
+  z-index: 3;
+}
+
+.memory-card:nth-child(odd)::before {
+  right: -48.5px;
+}
+
+.memory-card:nth-child(even)::before {
+  left: -48.5px;
 }
 
 .memory-card.in-view {
@@ -483,66 +534,146 @@ body.story-open {
 .memory-media-grid img,
 .memory-media-grid video {
   width: 100%;
-  border-radius: 12px;
+  border-radius: 6px;
   display: block;
   object-fit: cover;
-  max-height: 540px;
+  max-height: 560px;
+  box-shadow: 0 12px 30px rgba(60, 40, 30, 0.1);
 }
 
 .memory-caption {
-  margin-top: 12px;
-  padding: 0 4px;
-  font-size: 14.5px;
+  margin-top: 14px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 18px;
+  line-height: 1.55;
   color: var(--th-text);
   white-space: pre-line;
 }
 
 .delete-post-btn {
   position: absolute;
-  top: 22px;
-  right: 22px;
+  top: 10px;
+  right: 10px;
   z-index: 5;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: none;
-  background: rgba(30, 25, 25, 0.55);
+  background: rgba(30, 25, 25, 0.5);
   color: #ffffff;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
+  opacity: 0.7;
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(4px);
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.2s ease, background 0.2s ease;
 }
 
 .delete-post-btn:hover {
+  opacity: 1;
   background: #d94848;
-  transform: scale(1.08);
 }
 
 .ending {
   text-align: center;
-  margin-top: 48px;
-  font-size: 13.5px;
+  margin-top: 64px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 18px;
   color: var(--th-muted);
+}
+
+/* === 5. RESPONSIVE & NÚT QUẢN LÝ / BẢNG MÀU === */
+@media (min-width: 769px) {
+  .mini-sticky-clock {
+    top: 0;
+    left: 50%;
+    height: 54px;
+    transform: translate(-50%, 8px);
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .mini-sticky-clock.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    height: 48px;
+    padding: 0 16px;
+  }
+  .mini-sticky-clock {
+    top: 48px;
+    left: 0;
+    right: 0;
+    padding: 5px 8px;
+    background: var(--th-surface);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--th-border);
+    font-size: 11px;
+    transform: translateY(-10px);
+  }
+  .mini-sticky-clock.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .mini-sticky-clock .mini-label {
+    display: none;
+  }
+  .timeline {
+    padding-left: 34px;
+    padding-right: 16px;
+    gap: 44px;
+  }
+  .timeline::before {
+    left: 16px;
+  }
+  .memory-card {
+    width: 100%;
+    align-self: stretch !important;
+  }
+  .memory-card:nth-child(odd)::before,
+  .memory-card:nth-child(even)::before {
+    left: -22.5px;
+    right: auto;
+  }
+  .flip-card {
+    height: 50px;
+    font-size: 21px;
+  }
+  .flip-card .top,
+  .flip-card .bottom,
+  .flip-card .flap-top,
+  .flip-card .flap-bottom {
+    height: 25px;
+    line-height: 50px;
+  }
+  .flip-card .bottom,
+  .flip-card .flap-bottom {
+    line-height: 0;
+  }
+  .flip-card::after {
+    top: 24.5px;
+  }
 }
 
 .admin-fab {
   position: fixed;
-  left: 16px;
+  left: 18px;
   bottom: 18px;
   z-index: 1200;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: none;
   background: var(--th-accent);
   color: #ffffff;
-  font-size: 24px;
-  font-weight: 400;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+  font-size: 22px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -690,14 +821,14 @@ body.story-open {
 
 .theme-widget {
   position: fixed;
-  right: 16px;
+  right: 18px;
   bottom: 18px;
   z-index: 1200;
 }
 
 .theme-toggle-btn {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: 1px solid var(--th-border);
   background: var(--th-surface);
@@ -713,7 +844,7 @@ body.story-open {
 .theme-panel {
   position: absolute;
   right: 0;
-  bottom: 54px;
+  bottom: 52px;
   width: 230px;
   padding: 14px;
   border-radius: 16px;
