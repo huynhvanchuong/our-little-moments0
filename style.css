@@ -998,3 +998,74 @@ body.story-open {
   color: var(--th-accent);
   border-color: var(--th-accent);
 }
+/* === 9. HIỆU ỨNG LƯỚT LIGHTBOX ÊM MƯỢT & TINH TẾ === */
+.lb-backdrop {
+  opacity: 0;
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 0.42s ease;
+}
+
+.lb-backdrop.open {
+  display: flex;
+}
+
+.lb-backdrop.visible {
+  opacity: 1;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.lb-track {
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+}
+
+.lb-track.dragging {
+  scroll-behavior: auto;
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+.lb-slide {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  transform: scale(0.92);
+  opacity: 0.45;
+}
+
+.lb-slide.active-slide {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.lb-slide img, .lb-slide video {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.lb-caption-box {
+  transition: opacity 0.45s ease 0.08s, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+  transform: translateY(10px);
+  opacity: 0;
+}
+
+.lb-slide.active-slide .lb-caption-box {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.lb-nav-btn {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+}
+
+.lb-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.lb-nav-btn:active {
+  transform: translateY(-50%) scale(0.94);
+}
