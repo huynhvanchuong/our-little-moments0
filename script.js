@@ -392,15 +392,33 @@ if (roomRef) {
     }
   });
 
-  memoriesCol.orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
+  let sortDirection = 'asc'; // 'asc': Cũ nhất -> Mới nhất | 'desc': Mới nhất -> Cũ nhất
+  let cachedDocs = new Array();
+
+  const sortBar = document.createElement('div');
+  sortBar.className = 'timeline-sort-bar';
+  sortBar.innerHTML = '<button type="button" class="sort-toggle-btn" id="toggleSortBtn">⇅ Sắp xếp: Cũ nhất → Mới nhất</button>';
+  timelineEl.insertAdjacentElement('beforebegin', sortBar);
+
+  function renderSortedTimeline() {
     timelineEl.innerHTML = '';
-    if (snapshot.empty) {
+    if (cachedDocs.length === 0) {
       timelineEl.innerHTML = '<div class="empty-state">Chưa có kỷ niệm nào. Bấm nút <strong>+</strong> ở góc trái dưới để thêm khoảnh khắc đầu tiên nhé!</div>';
       return;
     }
 
-    snapshot.forEach((doc) => {
-      const item = doc.data();
+    const sorted = cachedDocs.slice().sort((a, b) => {
+      const dA = a.data.milestoneDate || '9999-12-31';
+      const dB = b.data.milestoneDate || '9999-12-31';
+      if (dA !== dB) {
+        return sortDirection === 'asc' ? dA.localeCompare(dB) : dB.localeCompare(dA);
+      }
+      const tA = a.data.createdAt ? a.data.createdAt.toMillis() : 0;
+      const tB = b.data.createdAt ? b.data.createdAt.toMillis() : 0;
+      return sortDirection === 'asc' ? tA - tB : tB - tA;
+    });
+
+    sorted.forEach(({ id, data: item }) => {
       const card = document.createElement('article');
       card.className = 'memory-card';
 
@@ -417,7 +435,7 @@ if (roomRef) {
       const editBtn = document.createElement('button');
       editBtn.type = 'button'; editBtn.className = 'card-action-btn edit'; editBtn.title = 'Sửa mốc kỷ niệm này'; editBtn.textContent = '✎';
       editBtn.addEventListener('click', () => {
-        if (window.openEditMilestoneModal) window.openEditMilestoneModal(doc.id, item);
+        if (window.openEditMilestoneModal) window.openEditMilestoneModal(id, item);
       });
 
       const delBtn = document.createElement('button');
@@ -442,7 +460,7 @@ if (roomRef) {
             });
             if (!res.ok) throw new Error('Không thể xóa file trên Cloudinary');
           }
-          await memoriesCol.doc(doc.id).delete();
+          await memoriesCol.doc(id).delete();
         } catch (err) {
           alert('Lỗi khi xóa: ' + err.message);
           delBtn.disabled = false; delBtn.textContent = '✕';
@@ -490,6 +508,18 @@ if (roomRef) {
       timelineEl.appendChild(card);
       cardObserver.observe(card);
     });
+  }
+
+  document.getElementById('toggleSortBtn').addEventListener('click', function () {
+    sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+    this.textContent = sortDirection === 'asc' ? '⇅ Sắp xếp: Cũ nhất → Mới nhất' : '⇅ Sắp xếp: Mới nhất → Cũ nhất';
+    renderSortedTimeline();
+  });
+
+  memoriesCol.onSnapshot((snapshot) => {
+    cachedDocs = new Array();
+    snapshot.forEach((doc) => { cachedDocs.push({ id: doc.id, data: doc.data() }); });
+    renderSortedTimeline();
   });
 }
 
