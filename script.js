@@ -333,9 +333,9 @@ function updateActiveSlideState(activeIndex) {
 
 function openMediaLightbox(mediaList, mainTitle, startIndex) {
   lbTrack.innerHTML = '';
-  mediaList.forEach((m) => {
+  mediaList.forEach((m, idx) => {
     const slide = document.createElement('div');
-    slide.className = 'lb-slide';
+    slide.className = 'lb-slide' + (idx === startIndex ? ' active-slide' : '');
     if (m.type === 'video') {
       const v = document.createElement('video');
       v.src = m.url; v.controls = true; v.playsInline = true;
@@ -364,51 +364,41 @@ function openMediaLightbox(mediaList, mainTitle, startIndex) {
   });
 
   lbBackdrop.classList.add('open');
-  requestAnimationFrame(() => {
-    lbTrack.scrollTo({ left: startIndex * lbTrack.clientWidth, behavior: 'instant' });
+  lbCounter.textContent = (startIndex + 1) + ' / ' + mediaList.length;
+
+  setTimeout(() => {
+    const slideWidth = lbTrack.clientWidth || window.innerWidth;
+    lbTrack.style.scrollBehavior = 'auto';
+    lbTrack.scrollLeft = startIndex * slideWidth;
     updateActiveSlideState(startIndex);
-    requestAnimationFrame(() => lbBackdrop.classList.add('visible'));
-  });
+    lbBackdrop.classList.add('visible');
+    setTimeout(() => { lbTrack.style.scrollBehavior = 'smooth'; }, 50);
+  }, 20);
 }
 
 function closeMediaLightbox() {
   lbBackdrop.classList.remove('visible');
   lbTrack.querySelectorAll('video').forEach((v) => v.pause());
-  setTimeout(() => lbBackdrop.classList.remove('open'), 380);
+  setTimeout(() => lbBackdrop.classList.remove('open'), 320);
 }
 
 lbTrack.addEventListener('scroll', () => {
-  const idx = Math.round(lbTrack.scrollLeft / Math.max(1, lbTrack.clientWidth));
+  const slideWidth = lbTrack.clientWidth || window.innerWidth;
+  const idx = Math.round(lbTrack.scrollLeft / Math.max(1, slideWidth));
   updateActiveSlideState(idx);
-});
-
-// Hỗ trợ kéo chuột lướt ngang êm mượt trên cả máy tính lẫn điện thoại
-let isDraggingLb = false, startDragX = 0, startScrollLeft = 0;
-lbTrack.addEventListener('mousedown', (e) => {
-  if (e.target.tagName === 'VIDEO') return;
-  isDraggingLb = true;
-  lbTrack.classList.add('dragging');
-  startDragX = e.pageX - lbTrack.offsetLeft;
-  startScrollLeft = lbTrack.scrollLeft;
-});
-window.addEventListener('mouseup', () => {
-  if (!isDraggingLb) return;
-  isDraggingLb = false;
-  lbTrack.classList.remove('dragging');
-  const idx = Math.round(lbTrack.scrollLeft / Math.max(1, lbTrack.clientWidth));
-  lbTrack.scrollTo({ left: idx * lbTrack.clientWidth, behavior: 'smooth' });
-});
-lbTrack.addEventListener('mousemove', (e) => {
-  if (!isDraggingLb) return;
-  e.preventDefault();
-  const x = e.pageX - lbTrack.offsetLeft;
-  lbTrack.scrollLeft = startScrollLeft - (x - startDragX) * 1.15;
 });
 
 document.getElementById('lbCloseBtn').addEventListener('click', closeMediaLightbox);
 lbBackdrop.addEventListener('click', (e) => { if (e.target === lbBackdrop) closeMediaLightbox(); });
-document.getElementById('lbPrevBtn').addEventListener('click', () => lbTrack.scrollBy({ left: -lbTrack.clientWidth, behavior: 'smooth' }));
-document.getElementById('lbNextBtn').addEventListener('click', () => lbTrack.scrollBy({ left: lbTrack.clientWidth, behavior: 'smooth' }));
+document.getElementById('lbPrevBtn').addEventListener('click', () => {
+  const slideWidth = lbTrack.clientWidth || window.innerWidth;
+  lbTrack.scrollBy({ left: -slideWidth, behavior: 'smooth' });
+});
+document.getElementById('lbNextBtn').addEventListener('click', () => {
+  const slideWidth = lbTrack.clientWidth || window.innerWidth;
+  lbTrack.scrollBy({ left: slideWidth, behavior: 'smooth' });
+});
+
 
 
 if (roomRef) {
