@@ -122,7 +122,7 @@ body.story-open {
 
 .cover-title,
 .memories-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Playfair Display', 'Times New Roman', serif;
   font-weight: 500;
   color: var(--th-text);
 }
