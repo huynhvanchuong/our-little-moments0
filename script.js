@@ -86,29 +86,43 @@ function enterStoryScreen() {
   setTimeout(() => { cover.style.display = 'none'; }, 950);
 }
 
-openButton.addEventListener('click', async () => {
-  if (currentRoomId) {
-    enterStoryScreen();
-    return;
-  }
+// === POPUP KHỞI TẠO TRANG KỶ NIỆM LÃNG MẠN ===
+const setupBackdrop = document.createElement('div');
+setupBackdrop.className = 'modal-backdrop';
+setupBackdrop.innerHTML = [
+  '<div class="modal-box setup-modal-box">',
+    '<div class="modal-header" style="justify-content:center;position:relative;margin-bottom:2px;">',
+      '<h3 style="font-family:\'Playfair Display\',serif;font-size:20px;color:var(--th-accent);">Khởi tạo kỷ niệm ♥</h3>',
+      '<button type="button" class="modal-close" id="closeSetupBtn" style="position:absolute;right:0;">✕</button>',
+    '</div>',
+    '<p class="setup-subtitle">Dành riêng cho hai người. Đường link và mật khẩu sẽ được khóa bảo mật ngay sau khi tạo.</p>',
+    '<form id="setupCoupleForm">',
+      '<div class="form-group"><label>Tên của bạn</label><input type="text" id="setupName1" placeholder="Ví dụ: Minh Anh" required /></div>',
+      '<div class="form-group"><label>Tên người ấy</label><input type="text" id="setupName2" placeholder="Ví dụ: Hoàng Nam" required /></div>',
+      '<div class="form-group"><label>Mật khẩu quản trị riêng</label><input type="password" id="setupPinInput" placeholder="Dùng để thêm/xóa bài, đổi nhạc & ngày..." required /></div>',
+      '<button type="submit" class="submit-btn" id="setupSubmitBtn">Tạo không gian kỷ niệm</button>',
+    '</form>',
+    '<div class="status-msg" id="setupStatusMsg"></div>',
+  '</div>'
+].join('');
+document.body.appendChild(setupBackdrop);
 
-  const name1 = prompt('Tạo trang kỷ niệm mới — Nhập tên người thứ nhất:');
-  if (!name1 || !name1.trim()) return;
+document.getElementById('closeSetupBtn').addEventListener('click', () => setupBackdrop.classList.remove('open'));
+setupBackdrop.addEventListener('click', (e) => { if (e.target === setupBackdrop) setupBackdrop.classList.remove('open'); });
 
-  const name2 = prompt('Nhập tên người thứ hai:');
-  if (!name2 || !name2.trim()) return;
+document.getElementById('setupCoupleForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const clean1 = document.getElementById('setupName1').value.trim();
+  const clean2 = document.getElementById('setupName2').value.trim();
+  const cleanPin = document.getElementById('setupPinInput').value.trim();
+  const btn = document.getElementById('setupSubmitBtn');
+  const msg = document.getElementById('setupStatusMsg');
 
-  const newPin = prompt('Tạo mật khẩu quản trị riêng cho link này (dùng để thêm/xóa bài, đổi nhạc & ngày):');
-  if (!newPin || !newPin.trim()) {
-    alert('Bạn cần nhập mật khẩu để bảo vệ trang kỷ niệm!');
-    return;
-  }
-
-  const clean1 = name1.trim(), clean2 = name2.trim(), cleanPin = newPin.trim();
+  if (!clean1 || !clean2 || !cleanPin) return;
   const newId = createRoomSlug(clean1, clean2);
 
-  openButton.disabled = true;
-  openButton.textContent = 'Đang tạo link riêng...';
+  btn.disabled = true;
+  msg.textContent = '⏳ Đang tạo link kỷ niệm riêng...';
 
   try {
     await db.collection('rooms').doc(newId).set({
@@ -117,6 +131,22 @@ openButton.addEventListener('click', async () => {
       adminPin: cleanPin,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+    const newUrl = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(newId);
+    window.location.href = newUrl;
+  } catch (err) {
+    msg.textContent = '❌ Lỗi tạo trang: ' + err.message;
+    btn.disabled = false;
+  }
+});
+
+openButton.addEventListener('click', () => {
+  if (currentRoomId) {
+    enterStoryScreen();
+    return;
+  }
+  setupBackdrop.classList.add('open');
+});
+
 
     const newUrl = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(newId);
     alert('Đã tạo trang kỷ niệm riêng thành công!\n\nHãy lưu hoặc sao chép đường link này để sử dụng từ lần sau:\n' + newUrl);
