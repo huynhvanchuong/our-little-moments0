@@ -89,23 +89,26 @@ function enterStoryScreen() {
 // === POPUP KHỞI TẠO TRANG KỶ NIỆM LÃNG MẠN ===
 const setupBackdrop = document.createElement('div');
 setupBackdrop.className = 'modal-backdrop';
-setupBackdrop.innerHTML = [
-  '<div class="modal-box setup-modal-box">',
-    '<div class="modal-header" style="justify-content:center;position:relative;margin-bottom:2px;">',
-      '<h3 style="font-family:\'Playfair Display\',serif;font-size:20px;color:var(--th-accent);">Khởi tạo kỷ niệm ♥</h3>',
-      '<button type="button" class="modal-close" id="closeSetupBtn" style="position:absolute;right:0;">✕</button>',
-    '</div>',
-    '<p class="setup-subtitle">Dành riêng cho hai người. Đường link và mật khẩu sẽ được khóa bảo mật ngay sau khi tạo.</p>',
-    '<form id="setupCoupleForm">',
-      '<div class="form-group"><label>Tên của bạn</label><input type="text" id="setupName1" placeholder="Ví dụ: Minh Anh" required /></div>',
-      '<div class="form-group"><label>Tên người ấy</label><input type="text" id="setupName2" placeholder="Ví dụ: Hoàng Nam" required /></div>',
-      '<div class="form-group"><label>Mật khẩu quản trị riêng</label><input type="password" id="setupPinInput" placeholder="Dùng để thêm/xóa bài, đổi nhạc & ngày..." required /></div>',
-      '<button type="submit" class="submit-btn" id="setupSubmitBtn">Tạo không gian kỷ niệm</button>',
-    '</form>',
-    '<div class="status-msg" id="setupStatusMsg"></div>',
-  '</div>'
-].join('');
+
+const setupBox = document.createElement('div');
+setupBox.className = 'modal-box setup-modal-box';
+setupBox.innerHTML =
+  '<div class="modal-header" style="justify-content:center;position:relative;margin-bottom:2px;">' +
+    '<h3 style="font-size:20px;color:var(--th-accent);">Khởi tạo kỷ niệm ♥</h3>' +
+    '<button type="button" class="modal-close" id="closeSetupBtn" style="position:absolute;right:0;">✕</button>' +
+  '</div>' +
+  '<p class="setup-subtitle">Dành riêng cho hai người. Đường link và mật khẩu sẽ được khóa bảo mật ngay sau khi tạo.</p>' +
+  '<form id="setupCoupleForm">' +
+    '<div class="form-group"><label>Tên của bạn</label><input type="text" id="setupName1" placeholder="Ví dụ: Minh Anh" required /></div>' +
+    '<div class="form-group"><label>Tên người ấy</label><input type="text" id="setupName2" placeholder="Ví dụ: Hoàng Nam" required /></div>' +
+    '<div class="form-group"><label>Mật khẩu quản trị riêng</label><input type="password" id="setupPinInput" placeholder="Dùng để thêm/xóa bài, đổi nhạc & ngày..." required /></div>' +
+    '<button type="submit" class="submit-btn" id="setupSubmitBtn">Tạo không gian kỷ niệm</button>' +
+  '</form>' +
+  '<div class="status-msg" id="setupStatusMsg"></div>';
+
+setupBackdrop.appendChild(setupBox);
 document.body.appendChild(setupBackdrop);
+
 
 document.getElementById('closeSetupBtn').addEventListener('click', () => setupBackdrop.classList.remove('open'));
 setupBackdrop.addEventListener('click', (e) => { if (e.target === setupBackdrop) setupBackdrop.classList.remove('open'); });
