@@ -321,6 +321,16 @@ document.body.appendChild(lbBackdrop);
 const lbTrack = document.getElementById('lbTrack');
 const lbCounter = document.getElementById('lbCounter');
 
+function updateActiveSlideState(activeIndex) {
+  const slides = lbTrack.querySelectorAll('.lb-slide');
+  slides.forEach((s, i) => {
+    s.classList.toggle('active-slide', i === activeIndex);
+  });
+  if (slides.length > 0) {
+    lbCounter.textContent = (activeIndex + 1) + ' / ' + slides.length;
+  }
+}
+
 function openMediaLightbox(mediaList, mainTitle, startIndex) {
   lbTrack.innerHTML = '';
   mediaList.forEach((m) => {
@@ -354,24 +364,52 @@ function openMediaLightbox(mediaList, mainTitle, startIndex) {
   });
 
   lbBackdrop.classList.add('open');
-  lbCounter.textContent = (startIndex + 1) + ' / ' + mediaList.length;
-  setTimeout(() => {
+  requestAnimationFrame(() => {
     lbTrack.scrollTo({ left: startIndex * lbTrack.clientWidth, behavior: 'instant' });
-  }, 10);
+    updateActiveSlideState(startIndex);
+    requestAnimationFrame(() => lbBackdrop.classList.add('visible'));
+  });
+}
+
+function closeMediaLightbox() {
+  lbBackdrop.classList.remove('visible');
+  lbTrack.querySelectorAll('video').forEach((v) => v.pause());
+  setTimeout(() => lbBackdrop.classList.remove('open'), 380);
 }
 
 lbTrack.addEventListener('scroll', () => {
   const idx = Math.round(lbTrack.scrollLeft / Math.max(1, lbTrack.clientWidth));
-  const total = lbTrack.children.length;
-  if (total > 0) lbCounter.textContent = (idx + 1) + ' / ' + total;
+  updateActiveSlideState(idx);
 });
 
-document.getElementById('lbCloseBtn').addEventListener('click', () => {
-  lbBackdrop.classList.remove('open');
-  lbTrack.querySelectorAll('video').forEach((v) => v.pause());
+// Hỗ trợ kéo chuột lướt ngang êm mượt trên cả máy tính lẫn điện thoại
+let isDraggingLb = false, startDragX = 0, startScrollLeft = 0;
+lbTrack.addEventListener('mousedown', (e) => {
+  if (e.target.tagName === 'VIDEO') return;
+  isDraggingLb = true;
+  lbTrack.classList.add('dragging');
+  startDragX = e.pageX - lbTrack.offsetLeft;
+  startScrollLeft = lbTrack.scrollLeft;
 });
+window.addEventListener('mouseup', () => {
+  if (!isDraggingLb) return;
+  isDraggingLb = false;
+  lbTrack.classList.remove('dragging');
+  const idx = Math.round(lbTrack.scrollLeft / Math.max(1, lbTrack.clientWidth));
+  lbTrack.scrollTo({ left: idx * lbTrack.clientWidth, behavior: 'smooth' });
+});
+lbTrack.addEventListener('mousemove', (e) => {
+  if (!isDraggingLb) return;
+  e.preventDefault();
+  const x = e.pageX - lbTrack.offsetLeft;
+  lbTrack.scrollLeft = startScrollLeft - (x - startDragX) * 1.15;
+});
+
+document.getElementById('lbCloseBtn').addEventListener('click', closeMediaLightbox);
+lbBackdrop.addEventListener('click', (e) => { if (e.target === lbBackdrop) closeMediaLightbox(); });
 document.getElementById('lbPrevBtn').addEventListener('click', () => lbTrack.scrollBy({ left: -lbTrack.clientWidth, behavior: 'smooth' }));
 document.getElementById('lbNextBtn').addEventListener('click', () => lbTrack.scrollBy({ left: lbTrack.clientWidth, behavior: 'smooth' }));
+
 
 if (roomRef) {
   roomRef.onSnapshot((doc) => {
