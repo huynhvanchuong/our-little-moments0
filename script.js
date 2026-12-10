@@ -435,10 +435,12 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
     if (data.resource_type === 'video' && finalUrl.toLowerCase().endsWith('.mov')) {
       finalUrl = finalUrl.replace(/\.mov$/i, '.mp4');
     }
-    return {
+        return {
       url: finalUrl,
+      publicId: data.public_id,
       type: data.resource_type === 'video' ? 'video' : 'image'
     };
+
   }
 
   document.getElementById('tab-post').addEventListener('submit', async (e) => {
