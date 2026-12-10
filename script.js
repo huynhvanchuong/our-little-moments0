@@ -517,7 +517,7 @@ if (roomRef) {
         '<div class="form-group"><label>Ngày của mốc kỷ niệm</label><input type="date" id="postMilestoneDateInput" required /></div>' +
         '<div class="form-group"><label>Chọn ảnh (≤10MB/ảnh) hoặc video (≤100MB)</label><input type="file" id="mediaFilesInput" accept="image/*,video/*" multiple required /></div>' +
         '<div id="postMediaNotesBox"></div>' +
-        '<div class="form-group"><label>Tiêu đề chính của mốc kỷ niệm (hiển thị dưới khung)</label><textarea id="postTitleInput" placeholder="Viết dòng cảm xúc chung cho mốc này..."></textarea></div>' +
+        '<div class="form-group"><label>Tiêu đề chính của mốc kỷ niệm</label><textarea id="postTitleInput" placeholder="Viết dòng cảm xúc chung cho mốc này..."></textarea></div>' +
         '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="postPinInput" placeholder="Nhập mật khẩu..." /></div>' +
         '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
         '<button type="submit" class="submit-btn" id="postSubmitBtn">Đăng kỷ niệm</button>' +
@@ -567,7 +567,7 @@ if (roomRef) {
 
       const row = document.createElement('div');
       row.className = 'form-group';
-      row.innerHTML = '<label>Chi tiết riêng cho file ' + (i + 1) + ' (' + file.name + ') - tùy chọn</label><input type="text" class="media-item-note-input" placeholder="Ghi chú khi lướt xem ảnh/video này..." />';
+      row.innerHTML = '<label>Chi tiết riêng cho file ' + (i + 1) + ' (' + file.name + ')</label><input type="text" class="media-item-note-input" placeholder="Ghi chú khi lướt xem file này..." />';
       notesBox.appendChild(row);
     }
   });
@@ -577,7 +577,6 @@ if (roomRef) {
     const file = this.files[0];
     if (file && file.size / (1024 * 1024) > MAX_VIDEO_AUDIO_MB) { statusMsg.textContent = '⚠️ File nhạc nặng vượt quá 100MB!'; this.value = ''; }
   });
-
   fab.addEventListener('click', () => {
     statusMsg.textContent = '';
     syncPinUI();
@@ -637,6 +636,7 @@ if (roomRef) {
       setTimeout(() => backdrop.classList.remove('open'), 800);
     } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
   });
+
   document.getElementById('tab-music').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!checkAdminPin(document.getElementById('musicPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
@@ -669,8 +669,6 @@ if (roomRef) {
       setTimeout(() => backdrop.classList.remove('open'), 800);
     } catch (err) { statusMsg.textContent = '❌ Lỗi lưu ngày: ' + err.message; } finally { btn.disabled = false; }
   });
-
-  // === HỘP THOẠI SỬA TỪNG MỐC KỶ NIỆM (✎) ===
   const editBackdrop = document.createElement('div');
   editBackdrop.className = 'modal-backdrop';
   editBackdrop.innerHTML =
@@ -679,7 +677,7 @@ if (roomRef) {
       '<form id="editMilestoneForm">' +
         '<div class="form-group"><label>Ngày của mốc kỷ niệm</label><input type="date" id="editMilestoneDate" required /></div>' +
         '<div class="form-group"><label>Tiêu đề chính của mốc</label><textarea id="editMilestoneTitle"></textarea></div>' +
-        '<div class="form-group"><label>Danh sách ảnh/video hiện tại (sửa ghi chú hoặc xóa bớt)</label><div id="editExistingMediaList"></div></div>' +
+        '<div class="form-group"><label>Danh sách ảnh/video hiện tại</label><div id="editExistingMediaList"></div></div>' +
         '<div class="form-group"><label>Thêm ảnh/video mới vào mốc này (tùy chọn)</label><input type="file" id="editAddFilesInput" accept="image/*,video/*" multiple /></div>' +
         '<div class="form-group pin-group" id="editPinGroup"><label>Mật khẩu quản trị</label><input type="password" id="editPinInput" placeholder="Nhập mật khẩu..." /></div>' +
         '<button type="submit" class="submit-btn" id="editSaveBtn">Lưu thay đổi</button>' +
@@ -689,8 +687,8 @@ if (roomRef) {
   document.body.appendChild(editBackdrop);
 
   let editingDocId = null;
-  let editingMediaCopy = [];
-  let removedCloudItems = [];
+  let editingMediaCopy = new Array();
+  let removedCloudItems = new Array();
 
   document.getElementById('closeEditModalBtn').addEventListener('click', () => editBackdrop.classList.remove('open'));
   editBackdrop.addEventListener('click', (e) => { if (e.target === editBackdrop) editBackdrop.classList.remove('open'); });
@@ -699,7 +697,7 @@ if (roomRef) {
     const listEl = document.getElementById('editExistingMediaList');
     listEl.innerHTML = '';
     if (editingMediaCopy.length === 0) {
-      listEl.innerHTML = '<div style="font-size:12px;color:var(--th-muted);">Chưa có file nào. Bạn có thể chọn thêm ảnh/video mới ở bên dưới.</div>';
+      listEl.innerHTML = '<div style="font-size:12px;color:var(--th-muted);">Chưa có file nào. Bạn có thể chọn thêm file mới ở bên dưới.</div>';
       return;
     }
     editingMediaCopy.forEach((m, idx) => {
@@ -732,8 +730,8 @@ if (roomRef) {
 
   window.openEditMilestoneModal = function (docId, item) {
     editingDocId = docId;
-    editingMediaCopy = Array.isArray(item.media) ? item.media.map((m) => Object.assign({}, m)) : [];
-    removedCloudItems = [];
+    editingMediaCopy = Array.isArray(item.media) ? item.media.map((m) => Object.assign({}, m)) : new Array();
+    removedCloudItems = new Array();
     document.getElementById('editMilestoneDate').value = item.milestoneDate || '';
     document.getElementById('editMilestoneTitle').value = item.title || '';
     document.getElementById('editAddFilesInput').value = '';
