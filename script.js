@@ -11,7 +11,7 @@ const firebaseConfig = {
 
 const CLOUDINARY_CLOUD_NAME = "r4j878km";
 const CLOUDINARY_UPLOAD_PRESET = "kyniem";
-const ADMIN_PIN = "0209";
+let activeAdminPin = "";
 const DELETE_WORKER_URL = "https://xoa-anh-kyniem.vanvanchuongchuong.workers.dev";
 
 firebase.initializeApp(firebaseConfig);
@@ -54,7 +54,21 @@ function toggleMusic() {
   }
 }
 
-openButton.addEventListener('click', () => {
+let savedCoupleNames = null;
+
+function applyCoupleNames(name1, name2) {
+  const topbarNamesEl = document.querySelector('.topbar-names');
+  if (topbarNamesEl && name1 && name2) {
+    topbarNamesEl.innerHTML = '';
+    topbarNamesEl.appendChild(document.createTextNode(name1 + ' '));
+    const heart = document.createElement('span');
+    heart.textContent = '♥';
+    topbarNamesEl.appendChild(heart);
+    topbarNamesEl.appendChild(document.createTextNode(' ' + name2));
+  }
+}
+
+function enterStoryScreen() {
   cover.classList.add('opened');
   document.body.classList.add('story-open');
   memories.classList.add('visible');
@@ -63,7 +77,45 @@ openButton.addEventListener('click', () => {
   setTimeout(() => {
     cover.style.display = 'none';
   }, 950);
+}
+
+openButton.addEventListener('click', async () => {
+  if (savedCoupleNames && savedCoupleNames.name1 && savedCoupleNames.name2) {
+    enterStoryScreen();
+    return;
+  }
+
+  const name1 = prompt('Lần đầu thiết lập: Nhập tên người thứ nhất:');
+  if (!name1 || !name1.trim()) return;
+
+  const name2 = prompt('Nhập tên người thứ hai:');
+  if (!name2 || !name2.trim()) return;
+
+  const newPin = prompt('Tạo mật khẩu quản trị (dùng để thêm/xóa bài, đổi nhạc & ngày sau này):');
+  if (!newPin || !newPin.trim()) {
+    alert('Bạn cần nhập mật khẩu để bảo vệ trang kỷ niệm!');
+    return;
+  }
+
+  const clean1 = name1.trim();
+  const clean2 = name2.trim();
+  const cleanPin = newPin.trim();
+
+  await db.collection('settings').doc('main').set({
+    name1: clean1,
+    name2: clean2,
+    adminPin: cleanPin
+  }, { merge: true });
+
+  savedCoupleNames = { name1: clean1, name2: clean2 };
+  activeAdminPin = cleanPin;
+  sessionStorage.setItem('admin_unlocked', 'true');
+  sessionStorage.setItem('admin_pin_val', cleanPin);
+
+  applyCoupleNames(clean1, clean2);
+  enterStoryScreen();
 });
+
 
 musicButton.addEventListener('click', toggleMusic);
 setMusicIcon(false);
