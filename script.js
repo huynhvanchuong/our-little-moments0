@@ -181,6 +181,55 @@ counterBox.innerHTML = [
 ].join('');
 heroSection.insertAdjacentElement('afterend', counterBox);
 
+if (currentRoomId) {
+  const shareBar = document.createElement('div');
+  shareBar.className = 'share-bar-box';
+  shareBar.innerHTML = [
+    '<span class="share-link-text" id="shareLinkDisplay"></span>',
+    '<div class="share-actions">',
+      '<button type="button" class="share-action-btn" id="quickCopyBtn">Copy link</button>',
+      '<button type="button" class="share-action-btn" id="downloadQrBtn">Tải QR</button>',
+    '</div>'
+  ].join('');
+  counterBox.insertAdjacentElement('afterend', shareBar);
+
+  const currentFullUrl = window.location.href;
+  document.getElementById('shareLinkDisplay').textContent = currentFullUrl;
+
+  const quickCopyBtn = document.getElementById('quickCopyBtn');
+  quickCopyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(currentFullUrl).then(() => {
+      quickCopyBtn.textContent = '✓ Đã copy';
+      setTimeout(() => { quickCopyBtn.textContent = 'Copy link'; }, 2000);
+    });
+  });
+
+  const downloadQrBtn = document.getElementById('downloadQrBtn');
+  downloadQrBtn.addEventListener('click', async () => {
+    downloadQrBtn.disabled = true;
+    downloadQrBtn.textContent = 'Đang tạo...';
+    try {
+      const qrApi = 'https://qrserver.com' + encodeURIComponent(currentFullUrl);
+      const res = await fetch(qrApi);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = 'QR-ky-niem-' + currentRoomId + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      alert('Không thể tải mã QR lúc này, vui lòng thử lại!');
+    } finally {
+      downloadQrBtn.disabled = false;
+      downloadQrBtn.textContent = 'Tải QR';
+    }
+  });
+}
+
+
 const miniClock = document.createElement('div');
 miniClock.className = 'mini-sticky-clock';
 miniClock.innerHTML = '<span class="mini-label">♥ Bên nhau:</span><span class="mini-time" id="miniClockText">00 năm · 00 tháng · 00 ngày · 00:00:00</span>';
