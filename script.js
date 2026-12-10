@@ -399,7 +399,7 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
     formData.append('file', file);
     formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
-        const cloudHost = ['api', 'cloudinary', 'com'].join('.');
+    const cloudHost = ['api', 'cloudinary', 'com'].join('.');
     const uploadUrl = 'https://' + cloudHost + '/v1_1/' + CLOUDINARY_CLOUD_NAME + '/auto/upload';
     const res = await fetch(uploadUrl, {
       method: 'POST',
