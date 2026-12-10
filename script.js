@@ -5,7 +5,7 @@ const CLOUDINARY_UPLOAD_PRESET = 'kyniem';
 
 const firebaseConfig = {
   apiKey: "AIzaSyAjjvWJQSGETemNqjMriJZp7x7EHwd9Rl8",
-  authDomain: "https://firebaseapp.com",
+  authDomain: ['kyniem-21bd1', 'firebaseapp', 'com'].join('.'),
   projectId: "kyniem-21bd1",
   storageBucket: "kyniem-21bd1.firebasestorage.app",
   messagingSenderId: "716715878267",
@@ -399,10 +399,13 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
     formData.append('file', file);
     formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
-    const res = await fetch('https://cloudinary.com' + CLOUDINARY_CLOUD_NAME + '/auto/upload', {
+        const cloudHost = ['api', 'cloudinary', 'com'].join('.');
+    const uploadUrl = 'https://' + cloudHost + '/v1_1/' + CLOUDINARY_CLOUD_NAME + '/auto/upload';
+    const res = await fetch(uploadUrl, {
       method: 'POST',
       body: formData
     });
+
     if (!res.ok) throw new Error('Lỗi tải file lên Cloudinary');
     const data = await res.json();
     return {
