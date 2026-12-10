@@ -524,7 +524,7 @@ db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
 // === 6. BỘ CHỌN 10 BẢNG MÀU HÀI HÒA ===
 (function initThemeSwitcher() {
   const THEMES = [
-    { id: 'warm-terracotta', name: 'Đất nung ấm áp', swatch: '#b85d4d', vars: { '--th-bg': '#faf6f2', '--th-surface': 'rgba(255,255,255,0.85)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f4ebe4', '--th-text': '#3d302a', '--th-muted': '#7d6b63', '--th-accent': '#b85d4d', '--th-border': 'rgba(180,140,120,0.25)' } },
+    { id: 'warm-terracotta', name: 'Đất nung ấm áp', swatch: '#b97867', vars: { '--th-bg': '#f7f1eb', '--th-surface': 'rgba(255,250,245,0.86)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f4ebe4', '--th-text': '#302b28', '--th-muted': '#8d8178', '--th-accent': '#b97867', '--th-border': '#e6dcd3' } },
     { id: 'blush-rose', name: 'Hồng phấn lãng mạn', swatch: '#c96b82', vars: { '--th-bg': '#fdf6f8', '--th-surface': 'rgba(255,255,255,0.85)', '--th-card-top': '#ffffff', '--th-card-bot': '#f9e8ed', '--th-text': '#422c33', '--th-muted': '#8a6872', '--th-accent': '#c96b82', '--th-border': 'rgba(201,107,130,0.22)' } },
     { id: 'sage-garden', name: 'Xanh lá xô thơm', swatch: '#5f826b', vars: { '--th-bg': '#f4f7f4', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#e6ede7', '--th-text': '#2c3830', '--th-muted': '#64756a', '--th-accent': '#5f826b', '--th-border': 'rgba(95,130,107,0.22)' } },
     { id: 'lavender-mist', name: 'Tím oải hương dịu', swatch: '#7e6ca8', vars: { '--th-bg': '#f7f5fa', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#ede8f5', '--th-text': '#322b40', '--th-muted': '#6e6582', '--th-accent': '#7e6ca8', '--th-border': 'rgba(126,108,168,0.22)' } },
