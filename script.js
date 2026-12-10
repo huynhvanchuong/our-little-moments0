@@ -209,7 +209,7 @@ if (currentRoomId) {
     downloadQrBtn.disabled = true;
     downloadQrBtn.textContent = 'Đang tạo...';
     try {
-      const qrApi = 'https://qrserver.com' + encodeURIComponent(currentFullUrl);
+      const qrApi = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=600x600&margin=24&color=302b28&bgcolor=f7f1eb&data=' + encodeURIComponent(currentFullUrl);
       const res = await fetch(qrApi);
       const blob = await res.blob();
       const blobUrl = URL.createObjectURL(blob);
