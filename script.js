@@ -149,18 +149,7 @@ openButton.addEventListener('click', () => {
   }
   setupBackdrop.classList.add('open');
 });
-
-
-    const newUrl = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(newId);
-    alert('Đã tạo trang kỷ niệm riêng thành công!\n\nHãy lưu hoặc sao chép đường link này để sử dụng từ lần sau:\n' + newUrl);
-    window.location.href = newUrl;
-  } catch (err) {
-    alert('Lỗi tạo trang: ' + err.message);
-    openButton.disabled = false;
-    openButton.textContent = 'Mở xem kỷ niệm';
-  }
-});
-
+    
 musicButton.addEventListener('click', toggleMusic);
 setMusicIcon(false);
 // === 3. ĐỒNG HỒ LẬT ĐẾM NGÀY YÊU & DÒNG THỜI GIAN ===
