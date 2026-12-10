@@ -1,7 +1,7 @@
 // === 1. CẤU HÌNH FIREBASE & CLOUDINARY ===
 const firebaseConfig = {
   apiKey: "AIzaSyAjjvWJQSGETmNqJMriJZp7x7EHwd9R18",
-  authDomain: "https://firebaseapp.com",
+  authDomain: "https://kyniem-21bd1.firebaseapp.com",
   projectId: "kyniem-21bd1",
   storageBucket: "kyniem-21bd1.firebasestorage.app",
   messagingSenderId: "716715878267",
@@ -12,7 +12,7 @@ const firebaseConfig = {
 const CLOUDINARY_CLOUD_NAME = "r4j878km";
 const CLOUDINARY_UPLOAD_PRESET = "kyniem";
 let activeAdminPin = "";
-const DELETE_WORKER_URL = "https://workers.dev";
+const DELETE_WORKER_URL = "https://xoa-anh-kyniem.vanvanchuongchuong.workers.dev";
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
