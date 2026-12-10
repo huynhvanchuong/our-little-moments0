@@ -1,7 +1,7 @@
 // === 1. CẤU HÌNH FIREBASE & CLOUDINARY ===
 const firebaseConfig = {
   apiKey: "AIzaSyAjjvWJQSGETmNqJMriJZp7x7EHwd9R18",
-  authDomain: "https://kyniem-21bd1.firebaseapp.com",
+  authDomain: "kyniem-21bd1.firebaseapp.com",
   projectId: "kyniem-21bd1",
   storageBucket: "kyniem-21bd1.firebasestorage.app",
   messagingSenderId: "716715878267",
