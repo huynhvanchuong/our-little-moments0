@@ -912,3 +912,120 @@ if (roomRef) {
   document.addEventListener('click', (e) => { if (!widget.contains(e.target)) panel.classList.remove('open'); });
   applyTheme(localStorage.getItem('memories_theme_id') || 'warm-terracotta');
 })();
+// === 7. HIỆU ỨNG HẠT SÁNG & CÁNH HOA BAY LỮNG LỜ SIÊU NHẸ ===
+(function initAmbientParticles() {
+  const canvas = document.createElement('canvas');
+  canvas.id = 'ambientParticlesCanvas';
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+
+  // Đặt nút bật/tắt (✦) gọn gàng ngay cạnh nút nhạc trên thanh topbar
+  let isEnabled = localStorage.getItem('memories_ambient_on') !== 'false';
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'ambient-toggle-btn' + (isEnabled ? '' : ' off');
+  toggleBtn.title = isEnabled ? 'Tắt hiệu ứng hạt bay' : 'Bật hiệu ứng hạt bay';
+  toggleBtn.textContent = '✦';
+
+  if (musicButton && musicButton.parentNode) {
+    const wrap = document.createElement('div');
+    wrap.className = 'topbar-controls';
+    musicButton.parentNode.insertBefore(wrap, musicButton);
+    wrap.appendChild(toggleBtn);
+    wrap.appendChild(musicButton);
+  }
+
+  if (!isEnabled) canvas.classList.add('hidden');
+
+  toggleBtn.addEventListener('click', () => {
+    isEnabled = !isEnabled;
+    localStorage.setItem('memories_ambient_on', isEnabled ? 'true' : 'false');
+    toggleBtn.classList.toggle('off', !isEnabled);
+    toggleBtn.title = isEnabled ? 'Tắt hiệu ứng hạt bay' : 'Bật hiệu ứng hạt bay';
+    canvas.classList.toggle('hidden', !isEnabled);
+  });
+
+  let width = 0, height = 0;
+  function resizeCanvas() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function getAccentHex() {
+    const val = getComputedStyle(document.documentElement).getPropertyValue('--th-accent').trim();
+    return val || '#b97867';
+  }
+
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) return 'rgba(185, 120, 103, ' + alpha + ')';
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+
+  // Tạo 22 hạt lơ lửng siêu nhẹ (đủ tinh tế, không rối mắt, mượt trên mọi điện thoại)
+  const COUNT = window.innerWidth < 600 ? 16 : 24;
+  const particles = [];
+  for (let i = 0; i < COUNT; i++) {
+    particles.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 1.8 + Math.random() * 3.4,
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: 0.14 + Math.random() * 0.26,
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: 0.008 + Math.random() * 0.012,
+      isPetal: i % 3 === 0,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.012,
+      alpha: 0.22 + Math.random() * 0.34
+    });
+  }
+
+  function animateParticles() {
+    requestAnimationFrame(animateParticles);
+    if (!isEnabled) return;
+    ctx.clearRect(0, 0, width, height);
+    const accent = getAccentHex();
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.wobble += p.wobbleSpeed;
+      p.x += p.vx + Math.sin(p.wobble) * 0.25;
+      p.y += p.vy;
+      p.angle += p.spin;
+
+      if (p.y > height + 15) { p.y = -15; p.x = Math.random() * width; }
+      if (p.x > width + 15) p.x = -15;
+      if (p.x < -15) p.x = width + 15;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.fillStyle = hexToRgba(accent, p.alpha);
+
+      if (p.isPetal) {
+        // Cánh hoa oval mỏng nhẹ
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 1.4, p.r * 0.75, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Đốm sáng bokeh mờ ấm
+        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r * 2.2);
+        grad.addColorStop(0, hexToRgba(accent, p.alpha * 1.1));
+        grad.addColorStop(1, hexToRgba(accent, 0));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  animateParticles();
+})();
