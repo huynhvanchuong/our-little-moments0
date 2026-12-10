@@ -493,7 +493,7 @@ if (roomRef) {
   });
 }
 
-  // === 5. BẢNG ĐIỀU KHIỂN THÊM BÀI / ĐỔI NHẠC / ĐỔI NGÀY / SAO CHÉP LINK ===
+ // === 5. BẢNG ĐIỀU KHIỂN THÊM BÀI / ĐỔI NHẠC / ĐỔI NGÀY / SỬA MỐC ===
 (function initAdminModal() {
   if (!roomRef) return;
   const MAX_IMAGE_MB = 10;
@@ -505,54 +505,45 @@ if (roomRef) {
 
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop';
-  backdrop.innerHTML = [
-    '<div class="modal-box">',
-      '<div class="modal-header"><h3>Quản lý kỷ niệm</h3><button type="button" class="modal-close" id="closeModalBtn">✕</button></div>',
-      '<div class="modal-tabs">',
-        '<button type="button" class="modal-tab active" data-tab="post">+ Thêm bài</button>',
-        '<button type="button" class="modal-tab" data-tab="music">♫ Đổi nhạc</button>',
-        '<button type="button" class="modal-tab" data-tab="date">⏱ Mốc ngày</button>',
-      '</div>',
-      '<form id="tab-post" class="tab-content">',
-        '<div class="form-group"><label>Chọn ảnh (≤10MB/ảnh) hoặc video (≤100MB)</label><input type="file" id="mediaFilesInput" accept="image/*,video/*" multiple required /></div>',
-        '<div class="form-group"><label>Lời dẫn kỷ niệm (Title)</label><textarea id="postTitleInput" placeholder="Viết dòng cảm xúc cho khoảnh khắc này..."></textarea></div>',
-        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="postPinInput" placeholder="Nhập mật khẩu..." /></div>',
-        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>',
-        '<button type="submit" class="submit-btn" id="postSubmitBtn">Đăng kỷ niệm</button>',
-      '</form>',
-      '<form id="tab-music" class="tab-content" style="display:none;">',
-        '<div class="form-group"><label>Chọn file nhạc mới (≤100MB)</label><input type="file" id="musicFileInput" accept="audio/*" required /></div>',
-        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="musicPinInput" placeholder="Nhập mật khẩu..." /></div>',
-        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>',
-        '<button type="submit" class="submit-btn" id="musicSubmitBtn">Tải nhạc lên & Áp dụng</button>',
-      '</form>',
-      '<form id="tab-date" class="tab-content" style="display:none;">',
-        '<div class="form-group"><label>Chọn ngày & giờ bắt đầu đếm</label><input type="datetime-local" id="globalDateInput" required /></div>',
-        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="datePinInput" placeholder="Nhập mật khẩu..." /></div>',
-        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>',
-        '<button type="submit" class="submit-btn" id="dateSubmitBtn">Lưu mốc thời gian chung</button>',
-      '</form>',
-      '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--th-border);text-align:center;">',
-        '<button type="button" id="copyRoomLinkBtn" style="background:none;border:1px solid var(--th-border);color:var(--th-accent);padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer;">🔗 Sao chép link trang kỷ niệm này</button>',
-      '</div>',
-      '<div class="status-msg" id="modalStatusMsg"></div>',
-    '</div>'
-  ].join('');
+  backdrop.innerHTML =
+    '<div class="modal-box">' +
+      '<div class="modal-header"><h3>Quản lý kỷ niệm</h3><button type="button" class="modal-close" id="closeModalBtn">✕</button></div>' +
+      '<div class="modal-tabs">' +
+        '<button type="button" class="modal-tab active" data-tab="post">+ Thêm bài</button>' +
+        '<button type="button" class="modal-tab" data-tab="music">♫ Đổi nhạc</button>' +
+        '<button type="button" class="modal-tab" data-tab="date">⏱ Mốc ngày</button>' +
+      '</div>' +
+      '<form id="tab-post" class="tab-content">' +
+        '<div class="form-group"><label>Ngày của mốc kỷ niệm</label><input type="date" id="postMilestoneDateInput" required /></div>' +
+        '<div class="form-group"><label>Chọn ảnh (≤10MB/ảnh) hoặc video (≤100MB)</label><input type="file" id="mediaFilesInput" accept="image/*,video/*" multiple required /></div>' +
+        '<div id="postMediaNotesBox"></div>' +
+        '<div class="form-group"><label>Tiêu đề chính của mốc kỷ niệm (hiển thị dưới khung)</label><textarea id="postTitleInput" placeholder="Viết dòng cảm xúc chung cho mốc này..."></textarea></div>' +
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="postPinInput" placeholder="Nhập mật khẩu..." /></div>' +
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
+        '<button type="submit" class="submit-btn" id="postSubmitBtn">Đăng kỷ niệm</button>' +
+      '</form>' +
+      '<form id="tab-music" class="tab-content" style="display:none;">' +
+        '<div class="form-group"><label>Chọn file nhạc mới (≤100MB)</label><input type="file" id="musicFileInput" accept="audio/*" required /></div>' +
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="musicPinInput" placeholder="Nhập mật khẩu..." /></div>' +
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
+        '<button type="submit" class="submit-btn" id="musicSubmitBtn">Tải nhạc lên & Áp dụng</button>' +
+      '</form>' +
+      '<form id="tab-date" class="tab-content" style="display:none;">' +
+        '<div class="form-group"><label>Chọn ngày & giờ bắt đầu đếm</label><input type="datetime-local" id="globalDateInput" required /></div>' +
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="datePinInput" placeholder="Nhập mật khẩu..." /></div>' +
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
+        '<button type="submit" class="submit-btn" id="dateSubmitBtn">Lưu mốc thời gian chung</button>' +
+      '</form>' +
+      '<div class="status-msg" id="modalStatusMsg"></div>' +
+    '</div>';
   document.body.appendChild(backdrop);
 
   const statusMsg = document.getElementById('modalStatusMsg');
-
-  document.getElementById('copyRoomLinkBtn').addEventListener('click', () => {
-    navigator.clipboard.writeText(window.location.href).then(() => {
-      statusMsg.textContent = '✅ Đã sao chép link trang kỷ niệm này!';
-    });
-  });
+  const notesBox = document.getElementById('postMediaNotesBox');
 
   function syncPinUI() {
     const unlocked = sessionStorage.getItem(pinSessionKey) === 'true';
-    backdrop.querySelectorAll('.pin-group, .remember-group').forEach((el) => {
-      el.style.display = unlocked ? 'none' : 'block';
-    });
+    backdrop.querySelectorAll('.pin-group, .remember-group').forEach((el) => { el.style.display = unlocked ? 'none' : 'block'; });
   }
 
   function handlePinSuccess(formEl) {
@@ -566,26 +557,31 @@ if (roomRef) {
 
   document.getElementById('mediaFilesInput').addEventListener('change', function () {
     statusMsg.textContent = '';
-    for (const file of this.files) {
+    notesBox.innerHTML = '';
+    for (let i = 0; i < this.files.length; i++) {
+      const file = this.files[i];
       const sizeMB = file.size / (1024 * 1024);
       const isVideo = file.type.startsWith('video/');
-      if (!isVideo && sizeMB > MAX_IMAGE_MB) { statusMsg.textContent = '⚠️ Ảnh "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá 10MB/ảnh)!'; this.value = ''; return; }
-      if (isVideo && sizeMB > MAX_VIDEO_AUDIO_MB) { statusMsg.textContent = '⚠️ Video "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá 100MB)!'; this.value = ''; return; }
+      if (!isVideo && sizeMB > MAX_IMAGE_MB) { statusMsg.textContent = '⚠️ Ảnh "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá 10MB/ảnh)!'; this.value = ''; notesBox.innerHTML = ''; return; }
+      if (isVideo && sizeMB > MAX_VIDEO_AUDIO_MB) { statusMsg.textContent = '⚠️ Video "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá 100MB)!'; this.value = ''; notesBox.innerHTML = ''; return; }
+
+      const row = document.createElement('div');
+      row.className = 'form-group';
+      row.innerHTML = '<label>Chi tiết riêng cho file ' + (i + 1) + ' (' + file.name + ') - tùy chọn</label><input type="text" class="media-item-note-input" placeholder="Ghi chú khi lướt xem ảnh/video này..." />';
+      notesBox.appendChild(row);
     }
   });
 
   document.getElementById('musicFileInput').addEventListener('change', function () {
     statusMsg.textContent = '';
     const file = this.files[0];
-    if (file && file.size / (1024 * 1024) > MAX_VIDEO_AUDIO_MB) {
-      statusMsg.textContent = '⚠️ File nhạc nặng vượt quá 100MB!';
-      this.value = '';
-    }
+    if (file && file.size / (1024 * 1024) > MAX_VIDEO_AUDIO_MB) { statusMsg.textContent = '⚠️ File nhạc nặng vượt quá 100MB!'; this.value = ''; }
   });
 
   fab.addEventListener('click', () => {
     statusMsg.textContent = '';
     syncPinUI();
+    document.getElementById('postMilestoneDateInput').value = new Date().toISOString().slice(0, 10);
     document.getElementById('globalDateInput').value = currentStartDateStr;
     backdrop.classList.add('open');
   });
@@ -619,22 +615,28 @@ if (roomRef) {
     e.preventDefault();
     if (!checkAdminPin(document.getElementById('postPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
     const files = document.getElementById('mediaFilesInput').files;
+    const milestoneDate = document.getElementById('postMilestoneDateInput').value;
     const title = document.getElementById('postTitleInput').value.trim();
+    const noteInputs = notesBox.querySelectorAll('.media-item-note-input');
     const btn = document.getElementById('postSubmitBtn');
     if (!files.length) return;
     try {
       btn.disabled = true;
       statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên...';
       const uploadedMedia = [];
-      for (const file of files) uploadedMedia.push(await uploadToCloudinary(file));
-      await memoriesCol.add({ media: uploadedMedia, title: title, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      for (let i = 0; i < files.length; i++) {
+        const up = await uploadToCloudinary(files[i]);
+        up.note = noteInputs[i] ? noteInputs[i].value.trim() : '';
+        uploadedMedia.push(up);
+      }
+      await memoriesCol.add({ milestoneDate: milestoneDate, media: uploadedMedia, title: title, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
       handlePinSuccess(e.target);
       e.target.reset();
+      notesBox.innerHTML = '';
       statusMsg.textContent = '✅ Đã đăng kỷ niệm thành công!';
       setTimeout(() => backdrop.classList.remove('open'), 800);
     } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
   });
-
   document.getElementById('tab-music').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!checkAdminPin(document.getElementById('musicPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
@@ -667,7 +669,140 @@ if (roomRef) {
       setTimeout(() => backdrop.classList.remove('open'), 800);
     } catch (err) { statusMsg.textContent = '❌ Lỗi lưu ngày: ' + err.message; } finally { btn.disabled = false; }
   });
+
+  // === HỘP THOẠI SỬA TỪNG MỐC KỶ NIỆM (✎) ===
+  const editBackdrop = document.createElement('div');
+  editBackdrop.className = 'modal-backdrop';
+  editBackdrop.innerHTML =
+    '<div class="modal-box">' +
+      '<div class="modal-header"><h3>Chỉnh sửa mốc kỷ niệm</h3><button type="button" class="modal-close" id="closeEditModalBtn">✕</button></div>' +
+      '<form id="editMilestoneForm">' +
+        '<div class="form-group"><label>Ngày của mốc kỷ niệm</label><input type="date" id="editMilestoneDate" required /></div>' +
+        '<div class="form-group"><label>Tiêu đề chính của mốc</label><textarea id="editMilestoneTitle"></textarea></div>' +
+        '<div class="form-group"><label>Danh sách ảnh/video hiện tại (sửa ghi chú hoặc xóa bớt)</label><div id="editExistingMediaList"></div></div>' +
+        '<div class="form-group"><label>Thêm ảnh/video mới vào mốc này (tùy chọn)</label><input type="file" id="editAddFilesInput" accept="image/*,video/*" multiple /></div>' +
+        '<div class="form-group pin-group" id="editPinGroup"><label>Mật khẩu quản trị</label><input type="password" id="editPinInput" placeholder="Nhập mật khẩu..." /></div>' +
+        '<button type="submit" class="submit-btn" id="editSaveBtn">Lưu thay đổi</button>' +
+      '</form>' +
+      '<div class="status-msg" id="editStatusMsg"></div>' +
+    '</div>';
+  document.body.appendChild(editBackdrop);
+
+  let editingDocId = null;
+  let editingMediaCopy = [];
+  let removedCloudItems = [];
+
+  document.getElementById('closeEditModalBtn').addEventListener('click', () => editBackdrop.classList.remove('open'));
+  editBackdrop.addEventListener('click', (e) => { if (e.target === editBackdrop) editBackdrop.classList.remove('open'); });
+
+  function renderEditMediaList() {
+    const listEl = document.getElementById('editExistingMediaList');
+    listEl.innerHTML = '';
+    if (editingMediaCopy.length === 0) {
+      listEl.innerHTML = '<div style="font-size:12px;color:var(--th-muted);">Chưa có file nào. Bạn có thể chọn thêm ảnh/video mới ở bên dưới.</div>';
+      return;
+    }
+    editingMediaCopy.forEach((m, idx) => {
+      const row = document.createElement('div');
+      row.className = 'edit-media-item';
+      const thumb = document.createElement(m.type === 'video' ? 'video' : 'img');
+      thumb.className = 'edit-media-thumb';
+      thumb.src = m.url;
+      const noteInput = document.createElement('input');
+      noteInput.type = 'text';
+      noteInput.className = 'edit-media-note';
+      noteInput.placeholder = 'Chi tiết riêng cho file này...';
+      noteInput.value = m.note || '';
+      noteInput.addEventListener('input', () => { editingMediaCopy[idx].note = noteInput.value; });
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'remove-media-mini';
+      rmBtn.textContent = 'Xóa';
+      rmBtn.addEventListener('click', () => {
+        if (m.publicId) removedCloudItems.push(m);
+        editingMediaCopy.splice(idx, 1);
+        renderEditMediaList();
+      });
+      row.appendChild(thumb);
+      row.appendChild(noteInput);
+      row.appendChild(rmBtn);
+      listEl.appendChild(row);
+    });
+  }
+
+  window.openEditMilestoneModal = function (docId, item) {
+    editingDocId = docId;
+    editingMediaCopy = Array.isArray(item.media) ? item.media.map((m) => Object.assign({}, m)) : [];
+    removedCloudItems = [];
+    document.getElementById('editMilestoneDate').value = item.milestoneDate || '';
+    document.getElementById('editMilestoneTitle').value = item.title || '';
+    document.getElementById('editAddFilesInput').value = '';
+    document.getElementById('editStatusMsg').textContent = '';
+    const unlocked = sessionStorage.getItem(pinSessionKey) === 'true';
+    document.getElementById('editPinGroup').style.display = unlocked ? 'none' : 'block';
+    renderEditMediaList();
+    editBackdrop.classList.add('open');
+  };
+
+  document.getElementById('editMilestoneForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById('editStatusMsg');
+    const pinVal = sessionStorage.getItem(pinValSessionKey) || document.getElementById('editPinInput').value;
+    if (!checkAdminPin(pinVal)) { statusEl.textContent = '❌ Sai mật khẩu rồi!'; return; }
+
+    const newFiles = document.getElementById('editAddFilesInput').files;
+    if (editingMediaCopy.length === 0 && newFiles.length === 0) {
+      statusEl.textContent = '⚠️ Mốc kỷ niệm cần ít nhất 1 ảnh hoặc video!';
+      return;
+    }
+
+    const saveBtn = document.getElementById('editSaveBtn');
+    try {
+      saveBtn.disabled = true;
+      sessionStorage.setItem(pinSessionKey, 'true');
+      sessionStorage.setItem(pinValSessionKey, activeAdminPin);
+
+      if (removedCloudItems.length > 0) {
+        statusEl.textContent = '⏳ Đang xóa bớt file cũ trên Cloudinary...';
+        await fetch(DELETE_WORKER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: activeAdminPin, items: removedCloudItems, roomId: currentRoomId })
+        });
+      }
+
+      if (newFiles.length > 0) {
+        statusEl.textContent = '⏳ Đang tải thêm ' + newFiles.length + ' file mới...';
+        for (let i = 0; i < newFiles.length; i++) {
+          const up = await uploadToCloudinary(newFiles[i]);
+          up.note = '';
+          editingMediaCopy.push(up);
+        }
+      }
+
+      const cleanMedia = editingMediaCopy.map((m) => ({
+        url: m.url,
+        publicId: m.publicId || '',
+        type: m.type || 'image',
+        note: (m.note || '').trim()
+      }));
+
+      await memoriesCol.doc(editingDocId).update({
+        milestoneDate: document.getElementById('editMilestoneDate').value,
+        title: document.getElementById('editMilestoneTitle').value.trim(),
+        media: cleanMedia
+      });
+
+      statusEl.textContent = '✅ Đã lưu thay đổi thành công!';
+      setTimeout(() => editBackdrop.classList.remove('open'), 700);
+    } catch (err) {
+      statusEl.textContent = '❌ Lỗi cập nhật: ' + err.message;
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
 })();
+
 
 // === 6. BỘ CHỌN 10 BẢNG MÀU HÀI HÒA ===
 (function initThemeSwitcher() {
