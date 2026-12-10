@@ -1,11 +1,39 @@
+// === CẤU HÌNH KẾT NỐI FIREBASE & CLOUDINARY ===
+const ADMIN_PIN = '0209'; // Mật khẩu để thêm/xóa kỷ niệm, đổi nhạc, đổi ngày (bạn có thể đổi số này)
+
+const CLOUDINARY_CLOUD_NAME = 'r4j878km';
+const CLOUDINARY_UPLOAD_PRESET = 'kyniem';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAjjvWJQSGETemNqjMriJZp7x7EHwd9Rl8",
+  authDomain: "kyniem-21bd1.firebaseapp.com",
+  projectId: "kyniem-21bd1",
+  storageBucket: "kyniem-21bd1.firebasestorage.app",
+  messagingSenderId: "716715878267",
+  appId: "1:716715878267:web:a827038cd2f29082eb7fde",
+  measurementId: "G-NJED74H3QG"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// === 1. ĐIỀU KHIỂN TRANG BÌA & NHẠC NỀN ===
 const cover = document.getElementById('cover');
-const memories = document.getElementById('memories');
 const openButton = document.getElementById('openButton');
+const memories = document.getElementById('memories');
 const music = document.getElementById('bgMusic');
 const musicButton = document.getElementById('musicButton');
-const musicLabel = document.getElementById('musicLabel');
-let opened = false;
 
+const iconSoundOn = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+const iconSoundOff = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+
+function setMusicIcon(isPlaying) {
+  musicButton.innerHTML = isPlaying ? iconSoundOn : iconSoundOff;
+  musicButton.setAttribute('aria-label', isPlaying ? 'Tắt nhạc' : 'Bật nhạc');
+}
+setMusicIcon(false);
+
+let opened = false;
 openButton.addEventListener('click', async () => {
   if (opened) return;
   opened = true;
@@ -15,120 +43,73 @@ openButton.addEventListener('click', async () => {
   document.body.classList.add('story-open');
   try {
     await music.play();
-    musicLabel.textContent = 'Tắt';
+    setMusicIcon(true);
   } catch (_) {
-    musicLabel.textContent = 'Bật';
+    setMusicIcon(false);
   }
   window.setTimeout(() => {
     cover.style.display = 'none';
-    document.getElementById('top').scrollIntoView({behavior: 'smooth', block: 'start'});
-    revealObserver.observeAll?.();
-  }, 1250);
+    document.getElementById('top').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    observeCards();
+  }, 950);
 });
 
 musicButton.addEventListener('click', async () => {
   if (music.paused) {
-    try { await music.play(); musicLabel.textContent = 'Tắt'; }
-    catch (_) { musicLabel.textContent = 'Tap to play'; }
+    try {
+      await music.play();
+      setMusicIcon(true);
+    } catch (_) {
+      setMusicIcon(false);
+    }
   } else {
     music.pause();
-    musicLabel.textContent = 'Bật';
+    setMusicIcon(false);
   }
 });
 
-const revealObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('in-view');
-      revealObserver.unobserve(entry.target);
-    }
-  });
-}, {threshold: 0.35, rootMargin: '0px 0px -60px 0px'});
+// === 2. ĐỒNG HỒ LẬT THỜI GIAN THỰC ĐỒNG BỘ FIREBASE ===
+let currentStartDateStr = '2026-09-02T00:00';
 
-document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
-
-// Pause background music while a video is playing, then resume it if it was playing before.
-document.querySelectorAll('video').forEach(video => {
-  let resumeMusic = false;
-  video.addEventListener('play', () => {
-    resumeMusic = !music.paused;
-    music.pause();
-    musicLabel.textContent = 'Bật';
-  });
-  video.addEventListener('pause', () => {
-    if (resumeMusic) music.play().then(() => musicLabel.textContent = 'Tắt').catch(() => {});
-    resumeMusic = false;
-  });
-  video.addEventListener('ended', () => {
-    if (resumeMusic) music.play().then(() => musicLabel.textContent = 'Tắt').catch(() => {});
-    resumeMusic = false;
-  });
-});
-
-/*////////////////////////////////////////////edit 09/12/2026 add clock//////////////////////////////////////////////////////////////////////////////////*/
-// === ĐỒNG HỒ LẬT THẺ THỜI GIAN THỰC & CẬP NHẬT MỐC BẮT ĐẦU ===
-// === ĐỒNG HỒ LẬT THỜI GIAN THỰC ĐỒNG BỘ NỬA TRÊN & DƯỚI ===
 (function initLoveCounter() {
-  const DEFAULT_START = '2026-09-02T17:00';
-  const STORAGE_KEY = 'our_little_moments_start_date';
-  let startDateStr = localStorage.getItem(STORAGE_KEY) || DEFAULT_START;
-
-  const timeline = document.querySelector('.timeline');
+  const timeline = document.getElementById('timeline');
   if (!timeline) return;
 
   function createFlipUnit(id, label) {
-    return `
-      <div class="counter-unit">
-        <div class="flip-card" id="${id}" data-val="00">
-          <div class="top">00</div>
-          <div class="bottom">00</div>
-          <div class="flap-top">00</div>
-          <div class="flap-bottom">00</div>
-        </div>
-        <span class="counter-label">${label}</span>
-      </div>
-    `;
+    return (
+      '<div class="counter-unit">' +
+        '<div class="flip-card" id="' + id + '" data-val="00">' +
+          '<div class="top">00</div>' +
+          '<div class="bottom">00</div>' +
+          '<div class="flap-top">00</div>' +
+          '<div class="flap-bottom">00</div>' +
+        '</div>' +
+        '<span class="counter-label">' + label + '</span>' +
+      '</div>'
+    );
   }
 
   const box = document.createElement('section');
-  box.className = 'love-counter-box reveal in-view';
-  box.innerHTML = `
-    <div class="love-counter-title">
-      <span>Chúng mình đã bên nhau</span>
-      <button type="button" class="edit-date-btn" id="toggleEditDate">✎ Đổi mốc ngày</button>
-    </div>
-    <div class="love-counter-grid">
-      ${createFlipUnit('cntYears', 'Năm')}
-      ${createFlipUnit('cntMonths', 'Tháng')}
-      ${createFlipUnit('cntDays', 'Ngày')}
-      ${createFlipUnit('cntHours', 'Giờ')}
-      ${createFlipUnit('cntMinutes', 'Phút')}
-      ${createFlipUnit('cntSeconds', 'Giây')}
-    </div>
-    <div class="love-total-days" id="loveTotalDays"></div>
-    <div class="date-editor-panel" id="dateEditorPanel">
-      <input type="datetime-local" id="startDateInput">
-      <button type="button" id="saveStartDate">Lưu mốc mới</button>
-    </div>
-  `;
-
+  box.className = 'love-counter-box';
+  box.innerHTML =
+    '<div class="love-counter-title"><span>Chúng mình đã bên nhau</span></div>' +
+    '<div class="love-counter-grid">' +
+      createFlipUnit('cntYears', 'Năm') +
+      createFlipUnit('cntMonths', 'Tháng') +
+      createFlipUnit('cntDays', 'Ngày') +
+      createFlipUnit('cntHours', 'Giờ') +
+      createFlipUnit('cntMinutes', 'Phút') +
+      createFlipUnit('cntSeconds', 'Giây') +
+    '</div>' +
+    '<div class="love-total-days" id="loveTotalDays"></div>';
   timeline.parentNode.insertBefore(box, timeline);
 
-  const inputEl = document.getElementById('startDateInput');
-  const panelEl = document.getElementById('dateEditorPanel');
-  inputEl.value = startDateStr;
-
-  document.getElementById('toggleEditDate').addEventListener('click', () => {
-    panelEl.classList.toggle('active');
-  });
-
-  document.getElementById('saveStartDate').addEventListener('click', () => {
-    if (!inputEl.value) return;
-    startDateStr = inputEl.value;
-    localStorage.setItem(STORAGE_KEY, startDateStr);
-    panelEl.classList.remove('active');
-    updateClock(true);
-  });
+  const miniBar = document.createElement('div');
+  miniBar.className = 'mini-sticky-clock';
+  miniBar.innerHTML =
+    '<span class="mini-label">♥ Bên nhau:</span>' +
+    '<span class="mini-time" id="miniClockText">00 năm · 00 tháng · 00 ngày · 00:00:00</span>';
+  document.body.appendChild(miniBar);
 
   function setCardInstant(card, val) {
     card.classList.remove('is-flipping');
@@ -145,7 +126,6 @@ document.querySelectorAll('video').forEach(video => {
     const oldVal = card.dataset.val;
     if (oldVal === newVal) return;
 
-    // Nếu tab vừa quay lại sau khi ẩn, đồng bộ thẳng không lật chồng
     if (document.hidden) {
       setCardInstant(card, newVal);
       return;
@@ -156,7 +136,6 @@ document.querySelectorAll('video').forEach(video => {
     const flapTopEl = card.querySelector('.flap-top');
     const flapBottomEl = card.querySelector('.flap-bottom');
 
-    // Khóa số cũ ở đáy và lá trên; đặt số mới ở đỉnh nền và lá dưới
     bottomEl.textContent = oldVal;
     flapTopEl.textContent = oldVal;
     topEl.textContent = newVal;
@@ -174,8 +153,8 @@ document.querySelectorAll('video').forEach(video => {
     }, 510);
   }
 
-  function updateClock(instant = false) {
-    const start = new Date(startDateStr);
+  window.updateLoveClock = function(instant) {
+    const start = new Date(currentStartDateStr);
     const now = new Date();
     if (isNaN(start.getTime())) return;
 
@@ -216,305 +195,376 @@ document.querySelectorAll('video').forEach(video => {
       else flipTo(id, val);
     });
 
+    const miniText = document.getElementById('miniClockText');
+    if (miniText) {
+      miniText.textContent = values.cntYears + ' năm · ' + values.cntMonths + ' tháng · ' + values.cntDays + ' ngày · ' + values.cntHours + ':' + values.cntMinutes + ':' + values.cntSeconds;
+    }
+
     const titleSpan = box.querySelector('.love-counter-title span');
     const totalEl = document.getElementById('loveTotalDays');
     if (isFuture) {
       titleSpan.textContent = 'Đếm ngược tới ngày đặc biệt';
-      totalEl.textContent = `Còn ${totalDays} ngày nữa (mốc: ${start.toLocaleDateString('vi-VN')})`;
+      totalEl.textContent = 'Còn ' + totalDays + ' ngày nữa (mốc: ' + start.toLocaleDateString('vi-VN') + ')';
     } else {
       titleSpan.textContent = 'Chúng mình đã bên nhau';
-      totalEl.textContent = `Tổng cộng ${totalDays} ngày kể từ ${start.toLocaleDateString('vi-VN')}`;
+      totalEl.textContent = 'Tổng cộng ' + totalDays + ' ngày kể từ ' + start.toLocaleDateString('vi-VN');
     }
-  }
+  };
 
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) updateClock(true);
-  });
-  /* ////////////////////////////////////////////////////////////them bang mau/////////////////////////////////////////////////////*/
-  // === BỘ CHỌN 10 BẢNG MÀU HÀI HÒA TỐI GIẢN ===
-(function initThemeSwitcher() {
-  const THEMES = [
-    {
-      id: 'cream',
-      name: '1. Kem Sữa Ấm',
-      swatch: 'linear-gradient(135deg, #faf6f2 50%, #b56556 50%)',
-      vars: {
-        '--th-bg': '#faf6f2',
-        '--th-surface': 'rgba(255, 255, 255, 0.84)',
-        '--th-card-top': '#fffdfb',
-        '--th-card-bot': '#f4ebe4',
-        '--th-text': '#4a3b35',
-        '--th-muted': '#7a6860',
-        '--th-accent': '#b56556',
-        '--th-border': 'rgba(180, 140, 120, 0.25)'
-      }
-    },
-    {
-      id: 'blush',
-      name: '2. Hồng Phấn Pastel',
-      swatch: 'linear-gradient(135deg, #fdf4f6 50%, #d4728c 50%)',
-      vars: {
-        '--th-bg': '#fdf4f6',
-        '--th-surface': 'rgba(255, 252, 253, 0.86)',
-        '--th-card-top': '#ffffff',
-        '--th-card-bot': '#f9e6eb',
-        '--th-text': '#4d363d',
-        '--th-muted': '#82636c',
-        '--th-accent': '#d4728c',
-        '--th-border': 'rgba(212, 114, 140, 0.24)'
-      }
-    },
-    {
-      id: 'sage',
-      name: '3. Xanh Bạc Hà Dịu',
-      swatch: 'linear-gradient(135deg, #f3f7f4 50%, #5c8a72 50%)',
-      vars: {
-        '--th-bg': '#f3f7f4',
-        '--th-surface': 'rgba(252, 255, 253, 0.86)',
-        '--th-card-top': '#ffffff',
-        '--th-card-bot': '#e4ede7',
-        '--th-text': '#2f4037',
-        '--th-muted': '#5e7368',
-        '--th-accent': '#5c8a72',
-        '--th-border': 'rgba(92, 138, 114, 0.24)'
-      }
-    },
-    {
-      id: 'mist',
-      name: '4. Xanh Biển Sương Mù',
-      swatch: 'linear-gradient(135deg, #f2f6fa 50%, #567ea6 50%)',
-      vars: {
-        '--th-bg': '#f2f6fa',
-        '--th-surface': 'rgba(252, 254, 255, 0.86)',
-        '--th-card-top': '#ffffff',
-        '--th-card-bot': '#e3ecf5',
-        '--th-text': '#2e3c4a',
-        '--th-muted': '#5d6f82',
-        '--th-accent': '#567ea6',
-        '--th-border': 'rgba(86, 126, 166, 0.24)'
-      }
-    },
-    {
-      id: 'lavender',
-      name: '5. Tím Oải Hương Nhạt',
-      swatch: 'linear-gradient(135deg, #f7f4fa 50%, #866ca8 50%)',
-      vars: {
-        '--th-bg': '#f7f4fa',
-        '--th-surface': 'rgba(254, 252, 255, 0.86)',
-        '--th-card-top': '#ffffff',
-        '--th-card-bot': '#ebe4f2',
-        '--th-text': '#3d334a',
-        '--th-muted': '#6f6280',
-        '--th-accent': '#866ca8',
-        '--th-border': 'rgba(134, 108, 168, 0.24)'
-      }
-    },
-    {
-      id: 'butter',
-      name: '6. Vàng Bơ & Cà Phê',
-      swatch: 'linear-gradient(135deg, #fbf8ee 50%, #b88b4a 50%)',
-      vars: {
-        '--th-bg': '#fbf8ee',
-        '--th-surface': 'rgba(255, 254, 249, 0.86)',
-        '--th-card-top': '#ffffff',
-        '--th-card-bot': '#f2ebd7',
-        '--th-text': '#473d2c',
-        '--th-muted': '#7a6e58',
-        '--th-accent': '#b88b4a',
-        '--th-border': 'rgba(184, 139, 74, 0.25)'
-      }
-    },
-    {
-      id: 'peach',
-      name: '7. Cam Đào Ấm Áp',
-      swatch: 'linear-gradient(135deg, #fcf5f0 50%, #d47a57 50%)',
-      vars: {
-        '--th-bg': '#fcf5f0',
-        '--th-surface': 'rgba(255, 253, 250, 0.86)',
-        '--th-card-top': '#ffffff',
-        '--th-card-bot': '#f7e7dc',
-        '--th-text': '#4a372e',
-        '--th-muted': '#7d6559',
-        '--th-accent': '#d47a57',
-        '--th-border': 'rgba(212, 122, 87, 0.24)'
-      }
-    },
-    {
-      id: 'minimal',
-      name: '8. Trắng Sứ Tối Giản',
-      swatch: 'linear-gradient(135deg, #f5f5f7 50%, #3a3a3c 50%)',
-      vars: {
-        '--th-bg': '#f5f5f7',
-        '--th-surface': 'rgba(255, 255, 255, 0.9)',
-        '--th-card-top': '#ffffff',
-        '--th-card-bot': '#ebebef',
-        '--th-text': '#1d1d1f',
-        '--th-muted': '#6e6e73',
-        '--th-accent': '#3a3a3c',
-        '--th-border': 'rgba(60, 60, 67, 0.18)'
-      }
-    },
-    {
-      id: 'mocha',
-      name: '9. Cacao Sữa Nhạt',
-      swatch: 'linear-gradient(135deg, #f3ece7 50%, #8c6249 50%)',
-      vars: {
-        '--th-bg': '#f3ece7',
-        '--th-surface': 'rgba(252, 249, 246, 0.86)',
-        '--th-card-top': '#fffdfb',
-        '--th-card-bot': '#e8dcd4',
-        '--th-text': '#3e2e25',
-        '--th-muted': '#705b4f',
-        '--th-accent': '#8c6249',
-        '--th-border': 'rgba(140, 98, 73, 0.25)'
-      }
-    },
-    {
-      id: 'night',
-      name: '10. Đêm Sao Dịu Mắt',
-      swatch: 'linear-gradient(135deg, #1e1d24 50%, #e08d79 50%)',
-      vars: {
-        '--th-bg': '#1e1d24',
-        '--th-surface': 'rgba(38, 36, 46, 0.88)',
-        '--th-card-top': '#2e2c38',
-        '--th-card-bot': '#25232e',
-        '--th-text': '#f2ede9',
-        '--th-muted': '#b5aeb8',
-        '--th-accent': '#e08d79',
-        '--th-border': 'rgba(224, 141, 121, 0.25)'
-      }
-    }
-  ];
-
-  const STORAGE_THEME_KEY = 'our_little_moments_theme';
-  const widget = document.createElement('div');
-  widget.className = 'theme-widget';
-  widget.innerHTML = `
-    <div class="theme-panel" id="themePanel">
-      <div class="theme-panel-header">Chọn bảng màu trang</div>
-      <div class="theme-swatches" id="themeSwatches"></div>
-      <div class="theme-name-label" id="themeNameLabel">1. Kem Sữa Ấm</div>
-    </div>
-    <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Đổi màu giao diện">🎨</button>
-  `;
-  document.body.appendChild(widget);
-
-  const panel = document.getElementById('themePanel');
-  const swatchesWrap = document.getElementById('themeSwatches');
-  const nameLabel = document.getElementById('themeNameLabel');
-
-  function applyTheme(themeId) {
-    const theme = THEMES.find(t => t.id === themeId) || THEMES[0];
-    Object.entries(theme.vars).forEach(([key, val]) => {
-      document.documentElement.style.setProperty(key, val);
-    });
-    nameLabel.textContent = theme.name;
-    document.querySelectorAll('.theme-swatch').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.id === theme.id);
-    });
-    localStorage.setItem(STORAGE_THEME_KEY, theme.id);
-  }
-
-  THEMES.forEach(theme => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'theme-swatch';
-    btn.dataset.id = theme.id;
-    btn.title = theme.name;
-    btn.style.background = theme.swatch;
-    btn.addEventListener('click', () => applyTheme(theme.id));
-    swatchesWrap.appendChild(btn);
-  });
-
-  document.getElementById('themeToggleBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    panel.classList.toggle('open');
-  });
-
-  document.addEventListener('click', (e) => {
-    if (!widget.contains(e.target)) {
-      panel.classList.remove('open');
-    }
-  });
-
-  const savedTheme = localStorage.getItem(STORAGE_THEME_KEY) || 'cream';
-  applyTheme(savedTheme);
-})();
-
-
-  updateClock(true);
-  setInterval(() => updateClock(false), 1000);
-})();
-/*//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////*/
-// === TỰ ĐỘNG ĐƯA ĐỒNG HỒ LÊN THANH NGANG KHI CUỘN QUA ===
-(function initStickyMiniClock() {
-  const bigBox = document.querySelector('.love-counter-box');
-  if (!bigBox) return;
-
-  // Tạo thanh đồng hồ thu gọn nằm ngay dưới header
-  const miniBar = document.createElement('div');
-  miniBar.className = 'mini-sticky-clock';
-  miniBar.innerHTML = `
-    <span class="mini-label">♥ Bên nhau:</span>
-    <span class="mini-time" id="miniClockText">00 năm · 00 tháng · 00 ngày · 00:00:00</span>
-  `;
-  document.body.appendChild(miniBar);
-
-   // Tự động căn đúng chiều cao thanh header (PC nằm giữa header, Mobile nằm ngay dưới)
-  function syncHeaderOffset() {
-    const headerEl = document.querySelector('header, .topbar, div:has(> #musicButton)');
-    if (!headerEl) return;
-    if (window.innerWidth > 768) {
-      miniBar.style.top = '0px';
-      miniBar.style.height = headerEl.offsetHeight + 'px';
-    } else {
-      miniBar.style.top = headerEl.offsetHeight + 'px';
-      miniBar.style.height = 'auto';
-    }
-  }
-  syncHeaderOffset();
-  window.addEventListener('resize', syncHeaderOffset);
-
-  // Đồng bộ số thời gian thực từ đồng hồ lớn sang thanh mini mỗi giây
-  function syncMiniTime() {
-    const y = document.getElementById('cntYears')?.dataset.val || '00';
-    const m = document.getElementById('cntMonths')?.dataset.val || '00';
-    const d = document.getElementById('cntDays')?.dataset.val || '00';
-    const h = document.getElementById('cntHours')?.dataset.val || '00';
-    const min = document.getElementById('cntMinutes')?.dataset.val || '00';
-    const s = document.getElementById('cntSeconds')?.dataset.val || '00';
-
-    const miniText = document.getElementById('miniClockText');
-    if (miniText) {
-      miniText.textContent = `${y} năm · ${m} tháng · ${d} ngày · ${h}:${min}:${s}`;
-    }
-  }
-  syncMiniTime();
-  setInterval(syncMiniTime, 500);
-
-   // Theo dõi khi cuộn trang: chỉ hiện khi đã mở vào trong và cuộn qua đồng hồ lớn
   function checkScrollDock() {
-    // Nếu đang ở ngoài trang bìa thì ẩn tuyệt đối thanh đồng hồ mini
     if (!document.body.classList.contains('story-open')) {
       miniBar.classList.remove('visible');
       return;
     }
-
-    const headerEl = document.querySelector('header, .topbar, div:has(> #musicButton)');
+    const headerEl = document.getElementById('topbar');
     const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 52;
-    const boxRect = bigBox.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
 
-    // Khi đồng hồ lớn đã cuộn qua khỏi thanh ngang trên cùng
     if (boxRect.bottom <= headerBottom + 10) {
       miniBar.classList.add('visible');
-      bigBox.classList.add('docked');
+      box.classList.add('docked');
     } else {
       miniBar.classList.remove('visible');
-      bigBox.classList.remove('docked');
+      box.classList.remove('docked');
     }
   }
 
-
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) window.updateLoveClock(true);
+  });
   window.addEventListener('scroll', checkScrollDock, { passive: true });
-  checkScrollDock();
+
+  window.updateLoveClock(true);
+  setInterval(() => window.updateLoveClock(false), 1000);
+})();
+
+// === 3. TẢI DỮ LIỆU KỶ NIỆM, NHẠC & MỐC NGÀY TỪ FIREBASE ===
+const timelineEl = document.getElementById('timeline');
+
+function observeCards() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in-view');
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.memory-card').forEach((card) => observer.observe(card));
+}
+
+db.collection('settings').doc('main').onSnapshot((doc) => {
+  if (!doc.exists) return;
+  const data = doc.data();
+  if (data.startDate && data.startDate !== currentStartDateStr) {
+    currentStartDateStr = data.startDate;
+    if (window.updateLoveClock) window.updateLoveClock(true);
+  }
+  if (data.musicUrl && music.src !== data.musicUrl) {
+    const wasPlaying = !music.paused;
+    music.src = data.musicUrl;
+    if (wasPlaying) {
+      music.play().then(() => setMusicIcon(true)).catch(() => setMusicIcon(false));
+    }
+  }
+});
+
+db.collection('memories').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
+  timelineEl.innerHTML = '';
+
+  if (snapshot.empty) {
+    timelineEl.innerHTML =
+      '<div class="empty-state">' +
+        'Chưa có kỷ niệm nào được đăng.<br>' +
+        'Bấm nút <strong>+</strong> ở góc dưới bên trái để thêm ảnh, video và lời nhắn đầu tiên nhé!' +
+      '</div>';
+return;
+}
+snapshot.forEach((doc) => {
+const item = doc.data();
+const card = document.createElement('article');
+card.className = 'memory-card in-view';
+const mediaList = item.media || [];
+const mediaHtml = mediaList.map((m) => {
+if (m.type === 'video') {
+return '';
+}
+return '';
+}).join('');
+card.innerHTML =
+'✕' +
+'' +
+mediaHtml +
+'' +
+(item.title ? '' + escapeHtml(item.title) + '' : '');
+card.querySelector('.delete-post-btn').addEventListener('click', async () => {
+const pin = prompt('Nhập mật khẩu để xóa kỷ niệm này:');
+if (pin === null) return;
+if (pin !== ADMIN_PIN) {
+alert('Sai mật khẩu rồi!');
+return;
+}
+if (confirm('Bạn chắc chắn muốn xóa kỷ niệm này chứ?')) {
+await db.collection('memories').doc(doc.id).delete();
+}
+});
+timelineEl.appendChild(card);
+});
+timelineEl.querySelectorAll('video').forEach((video) => {
+let resumeMusic = false;
+video.addEventListener('play', () => {
+resumeMusic = !music.paused;
+music.pause();
+setMusicIcon(false);
+});
+video.addEventListener('pause', () => {
+if (resumeMusic) {
+music.play().then(() => setMusicIcon(true)).catch(() => {});
+}
+resumeMusic = false;
+});
+});
+});
+function escapeHtml(text) {
+const div = document.createElement('div');
+div.textContent = text;
+return div.innerHTML;
+}
+// === 4. BẢNG ĐIỀU KHIỂN THÊM KỶ NIỆM / ĐỔI NHẠC / ĐỔI NGÀY ===
+(function initAdminModal() {
+const fab = document.createElement('button');
+fab.type = 'button';
+fab.className = 'admin-fab';
+fab.title = 'Thêm kỷ niệm / Cài đặt';
+fab.textContent = '+';
+document.body.appendChild(fab);
+const backdrop = document.createElement('div');
+backdrop.className = 'modal-backdrop';
+backdrop.innerHTML =
+'' +
+'' +
+'Quản lý kỷ niệm' +
+'✕' +
+'' +
+'' +
+'+ Thêm bài' +
+'♫ Đổi nhạc' +
+'⏱ Mốc ngày' +
+'' +
+'' +
+'' +
+'Chọn ảnh hoặc video (có thể chọn nhiều file)' +
+'' +
+'' +
+'' +
+'Lời dẫn kỷ niệm (Title)' +
+'' +
+'' +
+'' +
+'Mật khẩu xác nhận' +
+'' +
+'' +
+'Đăng kỷ niệm' +
+'' +
+'' +
+'' +
+'Chọn file nhạc mới (.mp3, .m4a...)' +
+'' +
+'' +
+'' +
+'Mật khẩu xác nhận' +
+'' +
+'' +
+'Tải nhạc lên & Áp dụng' +
+'' +
+'' +
+'' +
+'Chọn ngày & giờ bắt đầu đếm' +
+'' +
+'' +
+'' +
+'Mật khẩu xác nhận' +
+'' +
+'' +
+'Lưu mốc thời gian chung' +
+'' +
+'' +
+'';
+document.body.appendChild(backdrop);
+const statusMsg = document.getElementById('modalStatusMsg');
+fab.addEventListener('click', () => {
+statusMsg.textContent = '';
+document.getElementById('globalDateInput').value = currentStartDateStr;
+backdrop.classList.add('open');
+});
+document.getElementById('closeModalBtn').addEventListener('click', () => {
+backdrop.classList.remove('open');
+});
+backdrop.addEventListener('click', (e) => {
+if (e.target === backdrop) backdrop.classList.remove('open');
+});
+backdrop.querySelectorAll('.modal-tab').forEach((tab) => {
+tab.addEventListener('click', () => {
+backdrop.querySelectorAll('.modal-tab').forEach((t) => t.classList.remove('active'));
+tab.classList.add('active');
+statusMsg.textContent = '';
+backdrop.querySelectorAll('.tab-content').forEach((c) => (c.style.display = 'none'));
+document.getElementById('tab-' + tab.dataset.tab).style.display = 'block';
+});
+});
+async function uploadToCloudinary(file) {
+const formData = new FormData();
+formData.append('file', file);
+formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+const res = await fetch('cloudinary.com' + CLOUDINARY_CLOUD_NAME + '/auto/upload', {
+method: 'POST',
+body: formData
+});
+if (!res.ok) throw new Error('Lỗi tải file lên Cloudinary');
+const data = await res.json();
+return {
+url: data.secure_url,
+type: data.resource_type === 'video' ? 'video' : 'image'
+};
+}
+document.getElementById('tab-post').addEventListener('submit', async (e) => {
+e.preventDefault();
+const pin = document.getElementById('postPinInput').value;
+if (pin !== ADMIN_PIN) {
+statusMsg.textContent = '❌ Sai mật khẩu rồi!';
+return;
+}
+const files = document.getElementById('mediaFilesInput').files;
+const title = document.getElementById('postTitleInput').value.trim();
+const btn = document.getElementById('postSubmitBtn');
+if (!files.length) return;
+try {
+btn.disabled = true;
+statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên... vui lòng đợi chút nhé';
+const uploadedMedia = [];
+for (const file of files) {
+const result = await uploadToCloudinary(file);
+uploadedMedia.push(result);
+}
+await db.collection('memories').add({
+media: uploadedMedia,
+title: title,
+createdAt: firebase.firestore.FieldValue.serverTimestamp()
+});
+e.target.reset();
+statusMsg.textContent = '✅ Đã đăng kỷ niệm thành công!';
+setTimeout(() => backdrop.classList.remove('open'), 800);
+} catch (err) {
+statusMsg.textContent = '❌ Có lỗi xảy ra: ' + err.message;
+} finally {
+btn.disabled = false;
+}
+});
+document.getElementById('tab-music').addEventListener('submit', async (e) => {
+e.preventDefault();
+const pin = document.getElementById('musicPinInput').value;
+if (pin !== ADMIN_PIN) {
+statusMsg.textContent = '❌ Sai mật khẩu rồi!';
+return;
+}
+const file = document.getElementById('musicFileInput').files[0];
+const btn = document.getElementById('musicSubmitBtn');
+if (!file) return;
+try {
+btn.disabled = true;
+statusMsg.textContent = '⏳ Đang tải bài nhạc mới lên...';
+const uploaded = await uploadToCloudinary(file);
+await db.collection('settings').doc('main').set({
+musicUrl: uploaded.url
+}, { merge: true });
+e.target.reset();
+statusMsg.textContent = '✅ Đã đổi nhạc nền cho toàn bộ trang web!';
+setTimeout(() => backdrop.classList.remove('open'), 800);
+} catch (err) {
+statusMsg.textContent = '❌ Lỗi tải nhạc: ' + err.message;
+} finally {
+btn.disabled = false;
+}
+});
+document.getElementById('tab-date').addEventListener('submit', async (e) => {
+e.preventDefault();
+const pin = document.getElementById('datePinInput').value;
+if (pin !== ADMIN_PIN) {
+statusMsg.textContent = '❌ Sai mật khẩu rồi!';
+return;
+}
+const newDate = document.getElementById('globalDateInput').value;
+const btn = document.getElementById('dateSubmitBtn');
+if (!newDate) return;
+try {
+btn.disabled = true;
+await db.collection('settings').doc('main').set({
+startDate: newDate
+}, { merge: true });
+statusMsg.textContent = '✅ Đã cập nhật mốc thời gian cho mọi thiết bị!';
+setTimeout(() => backdrop.classList.remove('open'), 800);
+} catch (err) {
+statusMsg.textContent = '❌ Lỗi lưu ngày: ' + err.message;
+} finally {
+btn.disabled = false;
+}
+});
+})();
+// === 5. BỘ CHỌN 10 BẢNG MÀU HÀI HÒA ===
+(function initThemeSwitcher() {
+const THEMES = [
+{ id: 'cream', name: '1. Kem Sữa Ấm', swatch: 'linear-gradient(135deg, #faf6f2 50%, #b56556 50%)', vars: { '--th-bg': '#faf6f2', '--th-surface': 'rgba(255, 255, 255, 0.85)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f4ebe4', '--th-text': '#4a3b35', '--th-muted': '#7a6860', '--th-accent': '#b56556', '--th-border': 'rgba(180, 140, 120, 0.25)' } },
+{ id: 'blush', name: '2. Hồng Phấn Pastel', swatch: 'linear-gradient(135deg, #fdf4f6 50%, #d4728c 50%)', vars: { '--th-bg': '#fdf4f6', '--th-surface': 'rgba(255, 252, 253, 0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#f9e6eb', '--th-text': '#4d363d', '--th-muted': '#82636c', '--th-accent': '#d4728c', '--th-border': 'rgba(212, 114, 140, 0.24)' } },
+{ id: 'sage', name: '3. Xanh Bạc Hà Dịu', swatch: 'linear-gradient(135deg, #f3f7f4 50%, #5c8a72 50%)', vars: { '--th-bg': '#f3f7f4', '--th-surface': 'rgba(252, 255, 253, 0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#e4ede7', '--th-text': '#2f4037', '--th-muted': '#5e7368', '--th-accent': '#5c8a72', '--th-border': 'rgba(92, 138, 114, 0.24)' } },
+{ id: 'mist', name: '4. Xanh Biển Sương Mù', swatch: 'linear-gradient(135deg, #f2f6fa 50%, #567ea6 50%)', vars: { '--th-bg': '#f2f6fa', '--th-surface': 'rgba(252, 254, 255, 0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#e3ecf5', '--th-text': '#2e3c4a', '--th-muted': '#5d6f82', '--th-accent': '#567ea6', '--th-border': 'rgba(86, 126, 166, 0.24)' } },
+{ id: 'lavender', name: '5. Tím Oải Hương Nhạt', swatch: 'linear-gradient(135deg, #f7f4fa 50%, #866ca8 50%)', vars: { '--th-bg': '#f7f4fa', '--th-surface': 'rgba(254, 252, 255, 0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#ebe4f2', '--th-text': '#3d334a', '--th-muted': '#6f6280', '--th-accent': '#866ca8', '--th-border': 'rgba(134, 108, 168, 0.24)' } },
+{ id: 'butter', name: '6. Vàng Bơ & Cà Phê', swatch: 'linear-gradient(135deg, #fbf8ee 50%, #b88b4a 50%)', vars: { '--th-bg': '#fbf8ee', '--th-surface': 'rgba(255, 254, 249, 0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#f2ebd7', '--th-text': '#473d2c', '--th-muted': '#7a6e58', '--th-accent': '#b88b4a', '--th-border': 'rgba(184, 139, 74, 0.25)' } },
+{ id: 'peach', name: '7. Cam Đào Ấm Áp', swatch: 'linear-gradient(135deg, #fcf5f0 50%, #d47a57 50%)', vars: { '--th-bg': '#fcf5f0', '--th-surface': 'rgba(255, 253, 250, 0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#f7e7dc', '--th-text': '#4a372e', '--th-muted': '#7d6559', '--th-accent': '#d47a57', '--th-border': 'rgba(212, 122, 87, 0.24)' } },
+{ id: 'minimal', name: '8. Trắng Sứ Tối Giản', swatch: 'linear-gradient(135deg, #f5f5f7 50%, #3a3a3c 50%)', vars: { '--th-bg': '#f5f5f7', '--th-surface': 'rgba(255, 255, 255, 0.9)', '--th-card-top': '#ffffff', '--th-card-bot': '#ebebef', '--th-text': '#1d1d1f', '--th-muted': '#6e6e73', '--th-accent': '#3a3a3c', '--th-border': 'rgba(60, 60, 67, 0.18)' } },
+{ id: 'mocha', name: '9. Cacao Sữa Nhạt', swatch: 'linear-gradient(135deg, #f3ece7 50%, #8c6249 50%)', vars: { '--th-bg': '#f3ece7', '--th-surface': 'rgba(252, 249, 246, 0.86)', '--th-card-top': '#fffdfb', '--th-card-bot': '#e8dcd4', '--th-text': '#3e2e25', '--th-muted': '#705b4f', '--th-accent': '#8c6249', '--th-border': 'rgba(140, 98, 73, 0.25)' } },
+{ id: 'night', name: '10. Đêm Sao Dịu Mắt', swatch: 'linear-gradient(135deg, #1e1d24 50%, #e08d79 50%)', vars: { '--th-bg': '#1e1d24', '--th-surface': 'rgba(38, 36, 46, 0.88)', '--th-card-top': '#2e2c38', '--th-card-bot': '#25232e', '--th-text': '#f2ede9', '--th-muted': '#b5aeb8', '--th-accent': '#e08d79', '--th-border': 'rgba(224, 141, 121, 0.25)' } }
+];
+const STORAGE_THEME_KEY = 'our_little_moments_theme';
+const widget = document.createElement('div');
+widget.className = 'theme-widget';
+widget.innerHTML =
+'' +
+'Chọn bảng màu trang' +
+'' +
+'1. Kem Sữa Ấm' +
+'' +
+'🎨';
+document.body.appendChild(widget);
+const panel = document.getElementById('themePanel');
+const swatchesWrap = document.getElementById('themeSwatches');
+const nameLabel = document.getElementById('themeNameLabel');
+function applyTheme(themeId) {
+const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+Object.entries(theme.vars).forEach(([key, val]) => {
+document.documentElement.style.setProperty(key, val);
+});
+nameLabel.textContent = theme.name;
+document.querySelectorAll('.theme-swatch').forEach((btn) => {
+btn.classList.toggle('active', btn.dataset.id === theme.id);
+});
+localStorage.setItem(STORAGE_THEME_KEY, theme.id);
+}
+THEMES.forEach((theme) => {
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.className = 'theme-swatch';
+btn.dataset.id = theme.id;
+btn.title = theme.name;
+btn.style.background = theme.swatch;
+btn.addEventListener('click', () => applyTheme(theme.id));
+swatchesWrap.appendChild(btn);
+});
+document.getElementById('themeToggleBtn').addEventListener('click', (e) => {
+e.stopPropagation();
+panel.classList.toggle('open');
+});
+document.addEventListener('click', (e) => {
+if (!widget.contains(e.target)) panel.classList.remove('open');
+});
+applyTheme(localStorage.getItem(STORAGE_THEME_KEY) || 'cream');
 })();
